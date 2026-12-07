@@ -1,0 +1,6046 @@
+<html lang="sq" style="--light: #eeeed2; --dark: #769656;"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0d121b">
+
+<title>ChessPro</title>
+
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23eac27e'/%3E%3Ctext x='32' y='48' text-anchor='middle' font-size='48' fill='%23151b24'%3E♞%3C/text%3E%3C/svg%3E">
+
+<style>
+
+/* =========================================
+   CHESS MASTERPRO
+   ========================================= */
+
+:root {
+    color-scheme: dark;
+    --background: #0d121b;
+    --panel: #19212e;
+    --raised: #253142;
+    --border: #344154;
+    --text: #f7f5ef;
+    --muted: #acb7c7;
+    --gold: #eac27e;
+    --light: #f0d9b5;
+    --dark: #b58863;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: var(--text);
+    background:
+        radial-gradient(
+            ellipse at 18% 0,
+            #26374d,
+            transparent 62%
+        ),
+        var(--background);
+}
+
+button, select {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: .45;
+    cursor: default;
+}
+
+button:focus-visible,
+select:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+}
+
+/* HEADER */
+
+header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 24px;
+    background: #121a26;
+    border-bottom: 1px solid var(--border);
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: clamp(18px, 2.5vw, 30px);
+    font-weight: 900;
+}
+
+.logo {
+    width: 43px;
+    height: 43px;
+    display: grid;
+    place-items: center;
+    border-radius: 11px;
+    font-family: "Segoe UI Symbol", serif;
+    font-size: 31px;
+    color: #151b24;
+    background: linear-gradient(
+        145deg,
+        #ffe4ac,
+        #eac27e,
+        #c99a50
+    );
+    box-shadow: inset 0 0 0 1px #fff3c877;
+}
+
+.gold {
+    color: var(--gold);
+}
+
+select, .btn {
+    padding: 10px;
+    background: var(--raised);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+}
+
+.btn:hover:not(:disabled) {
+    border-color: var(--gold);
+}
+
+.primary {
+    background: var(--gold);
+    color: #151b24;
+    border-color: var(--gold);
+    font-weight: 800;
+}
+
+/* LAYOUT */
+
+.layout {
+    --board-width: min(
+        900px,
+        max(350px, calc(100dvh - 125px))
+    );
+
+    max-width: 1560px;
+    margin: 0 auto 0 0;
+    padding: 18px 18px 18px 40px;
+    display: grid;
+
+    grid-template-columns:
+        minmax(0, var(--board-width))
+        minmax(180px, 220px)
+        minmax(205px, 255px);
+
+    justify-content: start;
+    align-items: start;
+    gap: 18px 75px;
+}
+
+.game-area {
+    width: 100%;
+    min-width: 0;
+}
+
+.sidebar {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+}
+
+.card {
+    min-width: 0;
+    padding: 15px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: linear-gradient(
+        155deg,
+        #202c3c,
+        var(--panel)
+    );
+    box-shadow: 0 12px 30px #0002;
+}
+
+.card h2 {
+    margin: 0 0 13px;
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: 0;
+    color: #ffffff;
+}
+
+/* PLAYERS */
+
+.player {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+    padding: 2px;
+}
+
+.player.bottom {
+    margin: 8px 0;
+}
+
+.avatar {
+    width: 35px;
+    height: 35px;
+    display: grid;
+    place-items: center;
+    border-radius: 9px;
+    background: var(--raised);
+    color: var(--gold);
+    font-size: 25px;
+}
+
+.player small {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.turn-dot {
+    width: 9px;
+    height: 9px;
+    margin-left: auto;
+    border-radius: 50%;
+    background: #526078;
+}
+
+.turn-dot.active {
+    background: #79dca9;
+    box-shadow: 0 0 10px #79dca9;
+}
+
+/* CHESSBOARD */
+
+.board-frame {
+    position: relative;
+    isolation: isolate;
+    padding: 4px;
+    border-radius: 11px;
+    background: #394556;
+    box-shadow: 0 16px 42px #0005;
+    overflow: hidden;
+}
+
+.board {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-template-rows: repeat(8, minmax(0, 1fr));
+    width: 100%;
+    aspect-ratio: 1;
+    container-type: inline-size;
+    background: var(--dark);
+}
+
+.square {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    color: #19212e;
+    background: var(--light);
+    user-select: none;
+    touch-action: manipulation;
+    overflow: visible;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.square.dark {
+    background: var(--dark);
+}
+
+.square.last {
+    box-shadow: inset 0 0 0 100px #ffe56b57;
+}
+
+.square.selected {
+    background: #eac27e;
+}
+
+.square.check {
+    background: #df786d;
+}
+
+.square.moving {
+    z-index: 15;
+}
+
+.square:focus-visible {
+    outline-offset: -3px;
+    z-index: 3;
+}
+
+.piece {
+    position: relative;
+    z-index: 1;
+    font-family:
+        "Segoe UI Symbol",
+        "DejaVu Sans",
+        serif;
+    font-size: clamp(24px, 6vw, 75px);
+    font-size: 9.1cqw;
+    line-height: 1;
+    pointer-events: none;
+    filter: drop-shadow(0 2px 1px #0004);
+}
+
+.piece.white {
+    color: #fffaf0;
+    -webkit-text-stroke: .7px #49413b;
+}
+
+.piece.black {
+    color: #222a35;
+    -webkit-text-stroke: .5px #fff4df;
+}
+
+.coordinate {
+    position: absolute;
+    font-size: clamp(8px, 1.35cqw, 12px);
+    font-weight: 800;
+    pointer-events: none;
+}
+
+.rank {
+    top: 2px;
+    left: 3px;
+}
+
+.file {
+    bottom: 2px;
+    right: 3px;
+}
+
+.move-dot {
+    position: absolute;
+    width: 24%;
+    aspect-ratio: 1;
+    background: #18222e65;
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.capture-ring {
+    position: absolute;
+    inset: 5%;
+    border: 4px solid #18222e65;
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+/* =========================================
+   MEDALJET HD
+   ========================================= */
+
+.medal-overlay {
+    position: absolute;
+    inset: 4px;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+}
+
+.medal-overlay[hidden] {
+    display: none !important;
+}
+
+.medal-container {
+    position: relative;
+    width: 72%;
+    max-width: 490px;
+    pointer-events: auto;
+
+    filter: drop-shadow(
+        0 14px 20px rgba(0, 0, 0, .55)
+    );
+}
+
+.medal-container.animate {
+    animation: medalAppear .45s ease-out both;
+}
+
+/* FOTOGRAFIA ORIGJINALE HD */
+
+.medal-image {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+    object-fit: contain;
+    image-rendering: auto;
+    user-select: none;
+    pointer-events: none;
+
+    clip-path: ellipse(
+        44.4% 44.9% at 48.9% 50.25%
+    );
+}
+
+/* KONTURI I MEDALJES SË ARGJENDTË */
+
+.medal-image[data-result="lose"] {
+    clip-path: ellipse(
+        44.1% 44.8% at 48.8% 50.3%
+    );
+}
+
+/* BUTONI X */
+
+.medal-close {
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 101;
+    display: grid;
+    place-items: center;
+
+    width: 40px;
+    height: 40px;
+    padding: 0;
+
+    background: transparent !important;
+    border: none !important;
+    border-radius: 0;
+    box-shadow: none !important;
+
+    color: #ffffff;
+    font-size: 36px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.medal-close:hover {
+    background: transparent !important;
+    box-shadow: none !important;
+    color: #ffffff;
+    transform: scale(1.1);
+}
+
+.medal-close:hover {
+    background: #394657;
+}
+
+.medal-error {
+    padding: 30px 18px;
+    text-align: center;
+    border: 2px solid var(--gold);
+    border-radius: 14px;
+    background: var(--panel);
+}
+
+.medal-error p {
+    font-size: 12px;
+    color: var(--muted);
+}
+
+@keyframes medalAppear {
+    from {
+        opacity: 0;
+        transform: scale(.65);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+/* =========================================
+   REPLAY - RILUAJTJA E PARTISË
+   ========================================= */
+
+.replay-panel {
+    margin-top: 10px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+
+    background: linear-gradient(
+        145deg,
+        #263242,
+        #19212e
+    );
+}
+
+.replay-start {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+
+    border: 1px solid var(--gold);
+    border-radius: 9px;
+
+    background: linear-gradient(
+        135deg,
+        #ffe0a5,
+        #eac27e,
+        #d4a259
+    );
+
+    color: #151b24;
+    font-size: 13px;
+    font-weight: 850;
+}
+
+.replay-start:hover {
+    background: #f8d9a0;
+}
+
+.replay-controls {
+    display: flex;
+    gap: 8px;
+    margin-top: 9px;
+}
+
+.replay-controls .btn {
+    flex: 1;
+    font-size: 12px;
+}
+
+.replay-info {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 12px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.replay-info strong {
+    color: var(--gold);
+}
+
+.replay-progress {
+    height: 6px;
+    margin-top: 8px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: #0d121b;
+}
+
+.replay-progress-bar {
+    width: 0%;
+    height: 100%;
+    border-radius: 10px;
+
+    background: linear-gradient(
+        90deg,
+        #c5954c,
+        #ffe0a5
+    );
+
+    transition: width .3s ease;
+}
+
+/* ACTIONS */
+
+.actions {
+    display: flex;
+    gap: 7px;
+    margin-top: 12px;
+}
+
+.actions .btn {
+    flex: 1;
+    min-width: 0;
+    min-height: 40px;
+    font-size: 12px;
+    font-weight: 750;
+}
+
+.game-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 9px;
+}
+
+.status {
+    min-height: 22px;
+    margin: 10px 0;
+    color: var(--gold);
+    font-size: 13px;
+}
+
+/* LEVELS */
+
+.levels {
+    display: grid;
+    gap: 5px;
+}
+
+.level {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px;
+    width: 100%;
+    text-align: left;
+    font-size: 13px;
+    padding: 6px 10px;
+}
+
+.level.active {
+    background: #39332d;
+    border-color: var(--gold);
+}
+
+.level.active span {
+    color: #ffe1a5;
+}
+
+.level small {
+    color: var(--gold);
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+/* STATISTICS */
+
+.stat {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 50px 0;
+    color: #d7deea;
+    font-size: 17px;
+}
+
+.stat + .stat {
+    border-top: none;
+}
+
+.stat strong {
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.stat {
+    color: #ffffff;
+}
+
+/* Fitore */
+.stat:nth-of-type(1) strong {
+    color: #22c55e;
+}
+
+/* Humbje */
+.stat:nth-of-type(2) strong {
+    color: #ef4444;
+}
+
+/* Barazime */
+.stat:nth-of-type(3) strong {
+    color: #eac27e;
+}
+
+/* MOVE HISTORY */
+
+.history-card {
+    display: flex;
+    flex-direction: column;
+    height: var(--history-height, 440px);
+    min-height: 320px;
+}
+
+.history-head,
+.history {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.history-head {
+    margin-bottom: 9px;
+    text-align: center;
+    font-weight: 800;
+    padding-right: 6px;
+}
+
+.history {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    align-content: start;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+    scrollbar-color: #526078 transparent;
+}
+
+.history-item {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    min-height: 36px;
+    min-width: 0;
+    padding: 7px 5px;
+
+    color: var(--text);
+    background: var(--raised);
+    border: 1px solid transparent;
+    border-radius: 7px;
+    font-size: 12px;
+}
+
+.history-item.active {
+    background: #403729;
+    border-color: var(--gold);
+}
+
+.history-item .san {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.number {
+    color: var(--muted);
+    font-size: 10px;
+}
+
+.history-empty {
+    grid-column: 1 / -1;
+    margin-top: 20px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+/* BOARD COLORS */
+
+details {
+    position: relative;
+}
+
+summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 7px 10px;
+    cursor: pointer;
+    list-style: none;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    background: var(--raised);
+    font-size: 12px;
+}
+
+summary::-webkit-details-marker {
+    display: none;
+}
+
+.swatch {
+    display: inline-block;
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    border: 1px solid #ffffff60;
+
+    background: conic-gradient(
+        var(--b) 25%,
+        var(--a) 0 50%,
+        var(--b) 0 75%,
+        var(--a) 0
+    );
+}
+
+.current-swatch {
+    --a: var(--light);
+    --b: var(--dark);
+}
+
+.palette {
+    position: absolute;
+    top: calc(100% + 5px);
+    left: 0;
+    z-index: 110;
+    width: 165px;
+    padding: 8px;
+    display: grid;
+    gap: 5px;
+}
+
+.palette button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+}
+
+.palette button.active {
+    border-color: var(--gold);
+}
+
+/* GAME RESULT */
+
+.result {
+    padding: 13px;
+    margin-top: 10px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.result.victory {
+    background: #342a20;
+    border-color: var(--gold);
+}
+
+.result.defeat {
+    border-color: #a5adb7;
+}
+
+.result strong,
+.result small {
+    display: block;
+}
+
+.result small {
+    margin-top: 4px;
+    color: var(--muted);
+}
+
+.show-medal {
+    margin-top: 10px;
+    font-size: 12px;
+}
+
+/* PROMOTION */
+
+dialog {
+    width: min(360px, calc(100% - 24px));
+    padding: 18px;
+    color: var(--text);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+}
+
+dialog::backdrop {
+    background: #0d121bc9;
+}
+
+dialog h2 {
+    margin-top: 0;
+    font-size: 18px;
+}
+
+.promotion-options {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+
+.promotion-options button {
+    font-family: "Segoe UI Symbol", serif;
+    font-size: 34px;
+}
+
+#cancel-promotion {
+    width: 100%;
+    margin-top: 10px;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 1070px) and (min-width: 761px) {
+    .layout {
+        grid-template-columns: minmax(0, 1fr) 220px;
+    }
+
+    .game-area {
+        grid-row: span 2;
+    }
+
+    .history-card {
+        grid-column: 2;
+        height: 340px;
+    }
+}
+
+@media (max-width: 760px) {
+header {
+    padding: 10px 4px;
+    gap: 4px;
+    justify-content: space-between;
+    box-sizing: border-box;
+    width: 100%;
+}
+
+    .layout {
+        grid-template-columns: minmax(0, 600px);
+        padding: 10px;
+        gap: 12px;
+    }
+
+    .sidebar {
+        grid-template-columns: 1.2fr 1fr;
+    }
+
+    .history-card {
+        height: 340px;
+    }
+
+    .card {
+        padding: 12px;
+    }
+
+    .medal-container {
+        width: 76%;
+    }
+
+    .medal-close {
+        width: 32px;
+        height: 32px;
+        font-size: 21px;
+    }
+}
+
+@media (max-width: 370px) {
+    .sidebar {
+        grid-template-columns: 1fr;
+    }
+
+    .brand {
+        font-size: 15px;
+    }
+
+    .logo {
+        width: 34px;
+        height: 34px;
+        font-size: 25px;
+    }
+
+    select {
+        padding: 6px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .medal-container.animate {
+        animation: none;
+    }
+
+    .replay-progress-bar {
+        transition: none;
+    }
+}
+#language {
+    width: 90px;
+    height: 34px;
+    padding: 0 18px 0 6px;
+    font-size: 13px;
+    text-align: center;
+    text-align-last: center;
+    border-radius: 8px;
+    box-sizing: border-box;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M2 2 L6 6 L10 2' fill='none' stroke='white' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 7px center;
+    background-size: 10px 8px;
+}
+.game-area .player {
+    display: none !important;
+}
+@media (min-width: 1071px) {
+    .layout {
+        grid-template-columns:
+            minmax(0, var(--board-width))
+            minmax(180px, 220px)
+            minmax(180px, 220px);
+        align-items: start;
+    }
+
+    .history-card {
+        grid-column: 2;
+        grid-row: 1;
+        position: relative;
+        left: 0;
+        height: calc(var(--board-width) + 8px);
+        min-height: calc(var(--board-width) + 8px);
+    }
+
+    .sidebar {
+        grid-column: 3;
+        grid-row: 1;
+        position: relative;
+        left: -57px;
+        height: calc(var(--board-width) + 8px);
+        display: grid;
+        grid-template-rows: auto 1fr;
+        gap: 18px;
+    }
+
+    .sidebar .card {
+    height: auto;
+    min-height: 0;
+}
+}
+.board-frame {
+    position: relative;
+    overflow: visible;
+}
+
+.side-square {
+    position: absolute;
+    right: -60px;
+    width: 45px;
+    height: 45px;
+    background: #121a26;
+    border: 1px solid #c5954c;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffe0a5;
+    font-size: 16px;
+    font-weight: 800;
+}
+
+.ai-square {
+    top: 0;
+}
+
+.you-square {
+    bottom: 0;
+}
+
+@media (max-width: 1070px) {
+    .side-square {
+        display: none;
+    }
+}
+.side-square.active {
+    background: #16a34a !important;
+    border-color: #16a34a !important;
+    color: #ffffff !important;
+    box-shadow: none !important;
+    animation: none !important;
+}
+.medal-replay {
+    position: absolute;
+    bottom: -45px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    padding: 12px 24px;
+    border-radius: 10px;
+    background: #e9b85e;
+    color: #151515;
+    font-size: 16px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: none;
+    z-index: 20;
+}
+#replay-start {
+    display: none !important;
+}
+#status,
+#result {
+    display: none !important;
+}
+#replay-panel:has(#replay-details[hidden]) {
+    display: none !important;
+}
+@media (min-width: 1071px) {
+    .replay-controls {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        width: 55px;
+    }
+
+    .replay-controls .btn {
+        width: 100%;
+        min-width: 0;
+        padding: 12px 2px;
+        font-size: 10px;
+        font-weight: 800;
+        border: 1px solid #c5954c;
+        border-radius: 8px;
+        background: #121a26;
+        color: #ffe0a5;
+        box-shadow: none;
+    }
+
+    .replay-controls .btn:hover {
+        background: #e9b85e;
+        color: #151515;
+    }
+
+    .replay-controls .btn[hidden] {
+        display: none !important;
+    }
+}
+@media (min-width: 1071px) {
+    #board-frame .replay-controls {
+        position: absolute;
+        right: -65px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 55px;
+        z-index: 30;
+    }
+}
+/* MINIMAL REPLAY CONTROLS */
+
+#side-replay-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    width: 75px;
+}
+
+#side-replay-controls .btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    padding: 5px 0;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0;
+    cursor: pointer;
+}
+
+#side-replay-controls .replay-icon {
+    font-family: Arial, sans-serif;
+    font-size: 27px;
+    line-height: 1;
+    color: #eac27e;
+}
+
+#side-replay-controls .replay-label {
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.3;
+    text-align: center;
+    color: #d8dee8;
+}
+
+#side-replay-controls .btn:hover .replay-icon {
+    color: #ffffff;
+}
+
+#side-replay-controls .btn:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+#side-replay-controls[hidden],
+#side-replay-controls .btn[hidden] {
+    display: none !important;
+}
+
+.mini-replay-counter {
+    font-size: 11px;
+    color: #929dad;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.mini-replay-track {
+    width: 60px;
+    height: 3px;
+    background: #293649;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+#mini-replay-progress {
+    width: 0%;
+    height: 100%;
+    background: #eac27e;
+    border-radius: 10px;
+    transition: width 0.2s ease;
+}
+
+@media (min-width: 1071px) {
+    #board-frame #side-replay-controls {
+        position: absolute;
+        right: -75px;
+        top: 50%;
+        transform: translateY(-50%) translateX(-7.5px);
+        z-index: 30;
+    }
+}
+/* REPLAY ICONS FINAL DESIGN */
+
+#side-replay-controls .replay-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 27px;
+    height: 27px;
+    color: #eac27e;
+}
+
+#side-replay-controls .replay-icon svg {
+    display: block;
+    width: 27px;
+    height: 27px;
+}
+
+.mini-replay-circle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 45px;
+    height: 45px;
+    margin: 0 auto;
+    flex-shrink: 0;
+    transform: translate(-3px, -15px);
+}
+
+.mini-replay-circle svg {
+    display: block;
+    width: 45px;
+    height: 45px;
+}
+
+#mini-replay-ring {
+    transition: stroke-dashoffset 0.2s ease;
+}
+
+#mini-replay-counter {
+    font-family: Arial, sans-serif;
+    font-weight: 500;
+}
+/* REPLAY CONTROLS - MOBILE */
+
+@media (max-width: 1070px) {
+    #board-frame {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+    #side-replay-controls {
+        position: static;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        align-items: start;
+        width: 100%;
+        gap: 8px;
+        padding: 4px 0;
+        margin: 4px 0;
+        transform: none;
+        box-sizing: border-box;
+        background: transparent;
+    }
+
+    #side-replay-controls .btn {
+        width: 100%;
+        min-width: 0;
+        padding: 2px 0;
+        gap: 8px;
+    }
+
+    #side-replay-controls .replay-icon svg {
+        width: 25px;
+        height: 25px;
+    }
+
+    #side-replay-controls .replay-label {
+        font-size: 11px;
+        text-align: center;
+    }
+
+    #side-replay-controls .mini-replay-circle {
+        display: none !important;
+    }
+
+    #side-replay-controls[hidden] {
+        display: none !important;
+    }
+
+}
+#replay-panel {
+    display: none !important;
+}
+/* BOARD COLOR MENU */
+
+header #themes {
+    position: relative;
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+header #themes summary {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    list-style: none;
+    cursor: pointer;
+}
+
+header #themes summary::-webkit-details-marker {
+    display: none;
+}
+
+header #themes summary::after {
+    display: none;
+}
+
+header .current-swatch {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    border: none;
+    --a: var(--light);
+    --b: var(--dark);
+}
+
+header #palette {
+    position: absolute;
+    top: calc(100% + 12px);
+    left: auto !important;
+    right: 0 !important;
+    display: grid;
+    grid-template-columns: repeat(3, 36px);
+    gap: 12px;
+    padding: 14px;
+    width: max-content;
+    background: #1e2938;
+    border: none;
+    border-radius: 12px;
+    z-index: 9999;
+}
+
+header #themes:not([open]) #palette {
+    display: none;
+}
+
+header #palette .btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    min-width: 0;
+    padding: 0;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+}
+
+header #palette .swatch {
+    width: 36px;
+    height: 36px;
+    border-radius: 7px;
+    border: none;
+    transition: transform 0.15s ease;
+}
+
+header #palette .btn:hover .swatch {
+    transform: scale(1.1);
+}
+
+header #palette .btn.active .swatch {
+    outline: 2px solid #eac27e;
+    outline-offset: 3px;
+}
+/* HEADER PA NDARJE */
+
+header {
+    background: transparent !important;
+    border-bottom: none !important;
+    box-shadow: none !important;
+}
+/* KONFIRMIMI I NDRYSHIMIT TE SFIDES */
+
+#challenge-confirm {
+    width: 380px;
+    max-width: calc(100% - 32px);
+    min-height: 340px;
+    aspect-ratio: 1 / 1;
+    box-sizing: border-box;
+    margin: auto;
+    padding: 30px;
+    background: #1d2837;
+    color: #ffffff;
+    border: 1px solid #435064;
+    border-radius: 16px;
+    text-align: center;
+}
+
+#challenge-confirm[open] {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 25px;
+}
+
+#challenge-confirm::backdrop {
+    background: rgba(0, 0, 0, 0.65);
+}
+
+#challenge-title {
+    margin: 0;
+    font-size: 26px;
+    color: #eac27e;
+}
+
+#challenge-message {
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.6;
+    color: #d4dbe5;
+}
+
+.challenge-transition {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+#challenge-current {
+    color: #aab5c5;
+}
+
+.challenge-arrow,
+#challenge-next {
+    color: #eac27e;
+}
+
+.challenge-buttons {
+    display: flex;
+    gap: 12px;
+}
+
+.challenge-buttons button {
+    flex: 1;
+    min-width: 0;
+    padding: 15px 8px;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+#challenge-cancel {
+    background: #293547;
+    color: #ffffff;
+}
+
+#challenge-accept {
+    background: #eac27e;
+    color: #151515;
+}
+
+.challenge-buttons button:hover {
+    filter: brightness(1.1);
+}
+
+@media (max-width: 480px) {
+    #challenge-confirm {
+        padding: 20px;
+        gap: 18px;
+    }
+}
+/* DIZAJNI I RI I FITORES DHE HUMBJES */
+
+#medal-image,
+#medal-error {
+    display: none !important;
+}
+
+#game-finish-design {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 30px;
+    text-align: center;
+}
+
+#finish-knight {
+    font-size: clamp(100px, 20vw, 180px);
+    line-height: 1;
+    background: linear-gradient(
+        135deg,
+        #fff1bd,
+        #eac27e,
+        #a67732,
+        #f4d69a
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(3px 5px 1px #62451d);
+}
+
+#finish-title {
+    font-size: 36px;
+    font-weight: 900;
+    color: #eac27e;
+    margin: 0;
+}
+
+#finish-message {
+    font-size: 22px;
+    color: #d4dbe5;
+    margin: 0;
+}
+
+#game-finish-design.lose #finish-knight {
+    background-image: linear-gradient(
+        135deg,
+        #ffffff,
+        #c6cdd7,
+        #788391,
+        #b7c1ce
+    );
+    filter: drop-shadow(3px 5px 1px #333d48);
+}
+
+#game-finish-design.lose #finish-title {
+    color: #c6cdd7;
+}
+/* LANGUAGE - MOBILE */
+@media (max-width: 600px) {
+    #language {
+        width: 74px;
+        min-width: 74px;
+        height: 34px;
+        padding: 0 14px 0 3px;
+        font-size: 13px;
+        background-position: right 4px center;
+        background-size: 8px 6px;
+    }
+}
+/* GAME ARCHIVE ICON */
+#game-archive-btn {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    color: #eac27e;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+@media (max-width: 600px) {
+    #game-archive-btn {
+        width: 28px;
+        height: 28px;
+    }
+
+    #game-archive-btn svg {
+        width: 21px;
+        height: 21px;
+    }
+}
+/* GAME ARCHIVE - DESKTOP */
+@media (min-width: 761px) {
+    #game-archive-btn {
+        margin-left: auto;
+    }
+
+    header #themes {
+        margin-left: 0;
+    }
+}
+/* GAME ARCHIVE PANEL */
+#game-archive {
+    position: fixed;
+    top: 65px;
+    right: 20px;
+    width: 280px;
+    max-width: calc(100vw - 20px);
+    box-sizing: border-box;
+    padding: 14px;
+    background: #19212e;
+    border: 1px solid #344154;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px #0005;
+    z-index: 1000;
+}
+
+#game-archive[hidden] {
+    display: none !important;
+}
+
+.archive-header,
+.archive-navigation,
+.archive-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.archive-header {
+    color: #eac27e;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+#archive-close,
+#archive-prev,
+#archive-next {
+    background: transparent;
+    border: none;
+    color: #acb7c7;
+    padding: 4px;
+    font-size: 22px;
+    cursor: pointer;
+}
+
+.archive-navigation {
+    margin: 12px 0;
+}
+
+#archive-numbers {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
+    flex: 1;
+    min-width: 0;
+}
+
+#archive-numbers button {
+    height: 32px;
+    padding: 0;
+    background: #253142;
+    border: none;
+    border-radius: 6px;
+    font-weight: 700;
+}
+
+#archive-info {
+    font-size: 12px;
+}
+
+#archive-replay {
+    background: #eac27e;
+    color: #151f2d;
+    border: none;
+    border-radius: 6px;
+    padding: 7px 12px;
+    font-size: 12px;
+}
+
+@media (max-width: 760px) {
+    #game-archive {
+        right: 10px;
+        top: 60px;
+    }
+}
+/* ARCHIVE REPLAY MODE */
+body.archive-replay-mode #sidebar {
+    display: none !important;
+}
+/* ARCHIVE REPLAY BUTTONS */
+
+#archive-stop {
+    display: none !important;
+}
+
+body.archive-replay-mode #new-game,
+body.archive-replay-mode #undo,
+body.archive-replay-mode #hint,
+body.archive-replay-mode .game-tools {
+    display: none !important;
+}
+
+body.archive-replay-mode #archive-stop {
+    display: block !important;
+    grid-column: 1 / -1;
+    width: 100%;
+}
+/* LANGUAGE MENU */
+
+#language-wrapper {
+    position: relative;
+    flex-shrink: 0;
+}
+
+#language[hidden],
+#language-menu[hidden] {
+    display: none !important;
+}
+
+#language-toggle {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100px;
+    height: 42px;
+    padding: 0 24px 0 12px;
+    background: var(--raised);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font: inherit;
+    cursor: pointer;
+}
+
+#language-current {
+    transform: translateY(-2px);
+}
+.language-arrow {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    width: 6px;
+    height: 6px;
+    font-size: 0;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: translateY(-70%) rotate(45deg);
+}
+
+#language-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 5px;
+    background: #19212e;
+    border: 1px solid #344154;
+    border-radius: 12px;
+    z-index: 1000;
+    box-shadow: 0 8px 24px #0004;
+}
+
+#language-menu button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding: 12px 10px;
+    background: transparent;
+    color: var(--text);
+    border: none;
+    border-radius: 8px;
+    font: inherit;
+    text-align: center;
+    cursor: pointer;
+}
+
+#language-menu button:hover {
+    background: #253142;
+}
+
+#language-menu button.active {
+    background: #393329;
+    color: #eac27e;
+}
+/* HEADER PROFESSIONAL - MOBILE */
+@media (max-width: 760px) {
+    header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex: 1;
+        min-width: 0;
+        font-size: clamp(19px, 5.4vw, 25px);
+        white-space: nowrap;
+    }
+
+    .logo {
+        width: 38px;
+        height: 38px;
+        font-size: 27px;
+        border-radius: 10px;
+        flex-shrink: 0;
+    }
+
+    #game-archive-btn {
+        width: 26px;
+        height: 26px;
+        margin-left: 0;
+        flex-shrink: 0;
+    }
+
+    #game-archive-btn svg {
+        width: 22px;
+        height: 22px;
+    }
+
+    header #themes {
+        margin-left: 0;
+        flex-shrink: 0;
+    }
+
+    header .current-swatch {
+        width: 25px;
+        height: 25px;
+        border-radius: 6px;
+    }
+
+    #language-wrapper {
+        flex-shrink: 0;
+    }
+
+    #language-toggle {
+        width: 112px;
+        height: 44px;
+        padding: 0 18px 0 12px;
+        border-radius: 14px;
+        font-size: 14px;
+    }
+
+    #language-current {
+        transform: translateY(-1px);
+    }
+
+    .language-arrow {
+        right: 11px;
+    }
+
+    #language-menu {
+        width: 112px;
+    }
+}
+
+@media (max-width: 480px) {
+    header {
+        gap: 8px;
+        padding: 9px 10px;
+    }
+
+    .brand {
+        gap: 7px;
+        font-size: clamp(17px, 5.2vw, 22px);
+    }
+
+    .logo {
+        width: 34px;
+        height: 34px;
+        font-size: 24px;
+    }
+
+    #game-archive-btn {
+        width: 24px;
+        height: 24px;
+    }
+
+    #game-archive-btn svg {
+        width: 20px;
+        height: 20px;
+    }
+
+    header .current-swatch {
+        width: 23px;
+        height: 23px;
+    }
+
+    #language-toggle {
+        width: 82px;
+        height: 34px;
+        font-size: 13px;
+        padding: 0 17px 0 11px;
+        border-radius: 13px;
+    }
+
+    #language-menu {
+        width: 82px;
+    }
+}
+/* SIDEBAR FINAL DESKTOP FIX */
+@media (min-width: 1071px) {
+
+    .sidebar {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .sidebar > .card:first-child {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .sidebar .levels {
+        flex: 1;
+        grid-template-rows: repeat(5, 1fr);
+        gap: 8px;
+    }
+
+    .sidebar > .card:last-child {
+        flex: 0 0 auto;
+        height: auto;
+        padding: 15px;
+        display: block;
+    }
+
+    .sidebar > .card:last-child h2 {
+        font-size: 16px;
+        margin: 0 0 12px;
+    }
+
+    .sidebar .stat {
+        height: auto;
+        min-height: 0;
+        padding: 5px 0;
+        margin: 0;
+    }
+}
+/* HEQJA E BUTONIT NDALO */
+body.archive-replay-mode #side-replay-controls #replay-stop {
+    display: none !important;
+}
+/* NDALO RISHIKIMIN - MOBILE */
+@media (max-width: 760px) {
+    body.archive-replay-mode .actions {
+        margin-top: 2px;
+    }
+}
+/* STATISTIKAT - MOBILE */
+@media (max-width: 760px) {
+
+    #sidebar {
+        height: auto;
+        min-height: 0;
+        grid-template-rows: auto;
+    }
+
+    #sidebar > .card:last-child {
+        height: auto;
+        min-height: 0;
+        display: block;
+        padding: 12px;
+    }
+
+    #sidebar .stat {
+        height: auto;
+        min-height: 0;
+        padding: 8px 0;
+        margin: 0;
+    }
+}
+@media (max-width: 760px) {
+    .piece {
+        font-size: 10cqw;
+        font-weight: normal;
+        filter: none;
+        text-shadow: none;
+        -webkit-text-stroke: 0;
+    }
+
+    .piece.white {
+        color: #ffffff;
+    }
+
+    .piece.black {
+        color: #161616;
+    }
+}
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+  <div class="brand">
+    <span class="logo">♞</span>
+
+    <span style="text-transform: none;">
+      <span class="gold">Chess</span><span style="color: #ffffff;">Pro</span>  
+    </span>
+</div>
+<button id="game-archive-btn" type="button"
+        aria-label="Past games" title="Past games">
+    <svg width="23" height="23" viewBox="0 0 24 24"
+         fill="none" stroke="currentColor"
+         stroke-width="1.8" stroke-linecap="round"
+         stroke-linejoin="round">
+        <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+        <path d="M3 3v5h5"/>
+        <path d="M12 7v5l3 2"/>
+    </svg>
+</button>
+<details id="themes">
+    <summary aria-label="Board colors">
+        <span class="swatch current-swatch"></span>
+    </summary>
+
+    <div id="palette" class="card palette"></div>
+</details>
+<div id="language-wrapper">
+
+    <select id="language" aria-label="Gjuha" hidden>
+        <option value="en">English</option>
+        <option value="sq">Shqip</option>
+        <option value="de">Deutsch</option>
+    </select>
+
+    <button id="language-toggle" type="button"
+            aria-expanded="false">
+        <span id="language-current">English</span>
+        <span class="language-arrow">⌄</span>
+    </button>
+
+    <div id="language-menu" hidden>
+        <button type="button" data-lang="en">English</button>
+        <button type="button" data-lang="sq">Shqip</button>
+        <button type="button" data-lang="de">Deutsch</button>
+    </div>
+
+</div>
+
+</header>
+<div id="game-archive" hidden>
+
+    <div class="archive-header">
+        <span id="archive-title">Past games</span>
+        <button id="archive-close" type="button"
+                aria-label="Close">×</button>
+    </div>
+
+    <div class="archive-navigation">
+        <button id="archive-prev" type="button">‹</button>
+
+        <div id="archive-numbers"></div>
+
+        <button id="archive-next" type="button">›</button>
+    </div>
+
+    <div class="archive-bottom">
+        <div id="archive-info"></div>
+
+        <button id="archive-replay" type="button" disabled>
+            ▶ Review
+        </button>
+    </div>
+
+</div>
+<main class="layout">
+
+    <section class="game-area">
+
+        <div class="player">
+
+            <span class="avatar">♚</span>
+
+            <div>
+                <strong>MasterPro AI</strong>
+                <small id="ai-level">Fillestar · Të zezat</small>
+            </div>
+
+            <span id="black-dot" class="turn-dot"></span>
+
+        </div>
+
+        <div class="board-frame" id="board-frame">
+        <div class="side-square ai-square">AI</div>
+        <div class="side-square you-square active">TI</div>
+        <div id="board" class="board" role="group" aria-label="Chessboard"></div>
+     <div class="replay-controls" id="side-replay-controls" hidden>
+
+    <button id="replay-pause" class="btn" type="button">
+        <span class="replay-icon">▶</span>
+        <span class="replay-label">Vazhdo</span>
+    </button>
+
+    <button id="replay-back" class="btn" type="button">
+        <span class="replay-icon">
+    <svg width="27" height="27" viewBox="0 0 24 24"
+         fill="none" stroke="currentColor"
+         stroke-width="2" stroke-linecap="round"
+         stroke-linejoin="round">
+        <path d="M9 14 4 9l5-5"/>
+        <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>
+    </svg>
+</span>
+        <span class="replay-label">Kthe lëvizjen</span>
+    </button>
+
+    <button id="replay-stop" class="btn" type="button">
+        <span class="replay-icon">
+    <svg width="27" height="27" viewBox="0 0 24 24"
+         fill="none" stroke="currentColor"
+         stroke-width="2" stroke-linejoin="round">
+        <rect x="4" y="4" width="16" height="16" rx="2"/>
+    </svg>
+</span>
+        <span class="replay-label">Ndalo</span>
+    </button>
+
+    <button id="replay-again" class="btn" type="button">
+        <span class="replay-icon">
+    <svg width="27" height="27" viewBox="0 0 24 24"
+         fill="none" stroke="currentColor"
+         stroke-width="2" stroke-linecap="round"
+         stroke-linejoin="round">
+        <path d="M3 12a9 9 0 1 1 9 9
+                 a9 9 0 0 1-6.7-3"/>
+        <path d="M3 3v9h9"/>
+    </svg>
+</span>
+        <span class="replay-label">Përsëri</span>
+    </button>
+
+<div class="mini-replay-circle">
+
+    <svg width="65" height="65" viewBox="0 0 80 80">
+
+        <circle cx="40" cy="40" r="35"
+                fill="none"
+                stroke="#344155"
+                stroke-width="3"/>
+
+        <circle id="mini-replay-ring"
+                cx="40" cy="40" r="35"
+                fill="none"
+                stroke="#eac27e"
+                stroke-width="3"
+                pathLength="100"
+                stroke-dasharray="100"
+                stroke-dashoffset="100"
+                stroke-linecap="round"
+                transform="rotate(-90 40 40)"/>
+
+        <text id="mini-replay-counter"
+              x="40" y="40"
+              fill="#eac27e"
+              font-size="14"
+              text-anchor="middle"
+              dominant-baseline="middle">
+            0 / 0
+        </text>
+
+    </svg>
+
+</div>
+
+</div>
+
+            <!-- MEDALJET ORIGJINALE HD -->
+
+            <div id="medal-overlay" class="medal-overlay" hidden="">
+
+                <div id="medal-container" class="medal-container">
+
+                    <img id="medal-image" class="medal-image" alt="Chess medal" draggable="false">
+
+                    <div id="medal-error" class="medal-error" hidden="">
+
+                        <strong id="medal-error-title"></strong>
+
+                        <p data-t="medalError">Fotografia e medaljes nuk u gjet.</p>
+
+                    </div>
+<div id="game-finish-design">
+
+    <div id="finish-knight">♞</div>
+
+    <h2 id="finish-title"></h2>
+
+    <p id="finish-message"></p>
+
+</div>
+                    <button id="medal-close" class="medal-close" type="button" aria-label="Close medal">×</button>
+<button id="medal-replay" class="btn primary medal-replay" type="button">
+    ▶ Rishiko lojën
+</button>
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="player bottom">
+
+            <span class="avatar">♙</span>
+
+            <div>
+                <strong id="player-name">Ti</strong>
+                <small data-t="white">Të bardhat</small>
+            </div>
+
+            <span id="white-dot" class="turn-dot active"></span>
+
+        </div>
+
+        <div class="actions">
+
+            <button id="new-game" class="btn primary" data-t="newGame">Lojë e re</button>
+
+            <button id="undo" class="btn" data-t="undo">Kthe lëvizjen</button>
+
+            <button id="hint" class="btn" data-t="hint">Sugjerim</button>
+    <button id="archive-stop" class="btn primary"
+        type="button" hidden>
+      ■ Stop review
+    </button>
+        </div>
+
+        <div class="game-tools">
+
+            <button id="claim" class="btn" hidden="">Kërko barazim</button>
+
+        </div>
+
+        <p id="status" class="status" role="status">Radha jote.</p>
+
+        <div id="result" class="result" hidden="">
+
+            <strong id="result-title"></strong>
+
+            <small id="result-note"></small>
+
+            <button id="show-medal" class="btn show-medal" data-t="showMedal" hidden="">Shfaq medaljen</button>
+
+        </div>
+
+        <!-- RILUAJTJA E LOJËS -->
+
+        <div id="replay-panel" class="replay-panel" hidden="">
+
+            <button id="replay-start" class="replay-start" type="button">
+
+                <span aria-hidden="true">▶</span>
+
+                <span id="replay-start-text">
+                    Replay full game
+                </span>
+
+            </button>
+
+            <div id="replay-details" hidden="">
+
+               
+
+                <div class="replay-info">
+
+                    <strong id="replay-status"></strong>
+
+                    <span id="replay-counter">
+                        0 / 0
+                    </span>
+
+                </div>
+
+                <div id="replay-progress" class="replay-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+
+                    <div id="replay-progress-bar" class="replay-progress-bar">
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </section>
+
+    <aside id="sidebar" class="sidebar">
+
+        <section class="card">
+
+            <h2 data-t="challenge">Zgjidh sfidën</h2>
+
+            <div id="levels" class="levels"><button class="btn level active" aria-pressed="true"><span>Fillestar</span><small>★</small></button><button class="btn level" aria-pressed="false"><span>Lehtë</span><small>★★</small></button><button class="btn level" aria-pressed="false"><span>Mesatar</span><small>★★★</small></button><button class="btn level" aria-pressed="false"><span>Master</span><small>★★★★</small></button><button class="btn level" aria-pressed="false"><span>Master Pro</span><small>★★★★★</small></button></div>
+
+        </section>
+
+        <section class="card">
+
+            <h2 data-t="stats">Statistikat kundër AI-së</h2>
+
+            <div class="stat">
+                <span data-t="wins">Fitore</span>
+                <strong id="wins">26</strong>
+            </div>
+
+            <div class="stat">
+                <span data-t="losses">Humbje</span>
+                <strong id="losses">8</strong>
+            </div>
+
+            <div class="stat">
+                <span data-t="draws">Barazime</span>
+                <strong id="draws">0</strong>
+            </div>
+
+        </section>
+
+    </aside>
+
+    <section id="history-card" class="card history-card" style="--history-height: 290px;">
+
+        <h2 data-t="history">Historia e lëvizjeve</h2>
+
+        <div class="history-head">
+
+            <span>AI</span>
+
+            <span id="history-player">TI</span>
+
+        </div>
+
+        <div id="history" class="history"><button class="history-item active" aria-current="true"><span class="number">1...</span><span class="san">c6</span><span class="quality" style="--rating: #92dd73;">★</span></button><button class="history-item"><span class="number">1.</span><span class="san">a4</span><span class="quality" style="--rating: #92dd73;">★</span></button></div>
+
+    </section>
+
+</main>
+
+<dialog id="promotion">
+
+    <h2 data-t="promotion">Promovo pengun</h2>
+
+    <div id="promotion-options" class="promotion-options">
+    </div>
+
+    <button id="cancel-promotion" class="btn" data-t="cancel">Anulo</button>
+
+</dialog>
+
+<script id="chess-library" src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js">
+</script>
+
+<script>
+
+"use strict";
+
+const $ = id => document.getElementById(id);
+
+const files = "abcdefgh";
+
+/* =========================================
+   FOTOGRAFITË ORIGJINALE HD
+   ========================================= */
+
+const medalSources = {
+    get win() {
+        const lang = document.documentElement.lang;
+
+        if (lang === "en") return "medalja_fitore_en.png";
+        if (lang === "de") return "medalja_fitore_de.png";
+
+        return "medalja_fitore.png";
+    },
+
+    get lose() {
+        const lang = document.documentElement.lang;
+
+        if (lang === "en") return "medalja_humbje_en.png";
+        if (lang === "de") return "medalja_humbje_de.png";
+
+        return "medalja_humbje.png";
+    }
+};
+
+/* Ngarkimi paraprak i të dyja fotografive */
+
+const preloadedMedals = {};
+
+for (const [result, src] of Object.entries(medalSources)) {
+
+    const image = new Image();
+
+    image.src = src;
+
+    preloadedMedals[result] = image;
+}
+
+/* =========================================
+   GJUHËT
+   ========================================= */
+
+const translations = {
+
+    en: {
+        language: "Language",
+        board: "Chessboard",
+        you: "You",
+        white: "White",
+        black: "Black",
+        newGame: "New game",
+        undo: "Undo",
+        hint: "Hint",
+        theme: "Board color",
+        challenge: "Choose your challenge",
+        stats: "Stats against AI",
+        wins: "Wins",
+        losses: "Losses",
+        draws: "Draws",
+        history: "Move history",
+        live: "Back to game",
+        promotion: "Promote pawn",
+        cancel: "Cancel",
+        empty: "Moves appear here.",
+        turn: "Your turn.",
+        check: "Check! Your turn.",
+        thinking: "MasterPro AI is thinking...",
+        analyzing: "Looking for a hint...",
+        suggestion: "Suggested move",
+        review: "Position",
+        win: "You defeated MasterPro AI!",
+        lose: "MasterPro AI won.",
+        draw: "The game ended in a draw.",
+        winNote: "Congratulations on your victory!",
+        loseNote: "Try again with a new game.",
+        drawNote: "The game ends without a winner.",
+        showMedal: "Show medal",
+        closeMedal: "Close medal",
+        medalError: "Medal image not found.",
+        claim: "Claim draw",
+        claimHelp: "Select the move that qualifies for a draw.",
+        previous: "Previous position",
+        next: "Next position",
+
+        replayGame: "Replay full game",
+        replayAgain: "Replay",
+        replayPlaying: "Replaying game...",
+        replayPaused: "Replay paused",
+        replayFinished: "Replay completed",
+        replayPause: "Pause",
+        replayResume: "Resume",
+        replayStop: "Stop",
+        replayProgress: "Replay progress",
+        move: "Move",
+
+        error: "Chess library failed to load. Check your internet connection.",
+
+        levels: [
+            "Beginner",
+            "Easy",
+            "Intermediate",
+            "Master",
+            "Pro"
+        ],
+
+        themes: [
+            "Classic",
+            "Green",
+            "Blue",
+            "Blue-gray",
+            "Gray"
+        ],
+
+        pieceNames: {
+            k: "King",
+            q: "Queen",
+            r: "Rook",
+            b: "Bishop",
+            n: "Knight",
+            p: "Pawn"
+        }
+    },
+
+    sq: {
+        language: "Gjuha",
+        board: "Tabela e shahut",
+        you: "Ti",
+        white: "Të bardhat",
+        black: "Të zezat",
+        newGame: "Lojë e re",
+        undo: "Kthe lëvizjen",
+        hint: "Sugjerim",
+        theme: "Ngjyra e tabelës",
+        challenge: "Zgjidh sfidën",
+        stats: "Statistikat kundër AI-së",
+        wins: "Fitore",
+        losses: "Humbje",
+        draws: "Barazime",
+        history: "Historia e lëvizjeve",
+        live: "Kthehu te loja",
+        promotion: "Promovo pengun",
+        cancel: "Anulo",
+        empty: "Lëvizjet shfaqen këtu.",
+        turn: "Radha jote.",
+        check: "Shah! Radha jote.",
+        thinking: "MasterPro AI po mendon...",
+        analyzing: "Po kërkoj një sugjerim...",
+        suggestion: "Lëvizja e sugjeruar",
+        review: "Pozicioni",
+        win: "Fitore! E mposhte MasterPro AI.",
+        lose: "MasterPro AI fitoi.",
+        draw: "Partia përfundoi barazim.",
+        winNote: "Urime për fitoren!",
+        loseNote: "Provo përsëri me një parti të re.",
+        drawNote: "Partia mbyllet pa fitues.",
+        showMedal: "Shfaq medaljen",
+        closeMedal: "Mbyll medaljen",
+        medalError: "Fotografia e medaljes nuk u gjet.",
+        claim: "Kërko barazim",
+        claimHelp: "Zgjidh lëvizjen për barazim.",
+        previous: "Pozicioni i mëparshëm",
+        next: "Pozicioni pasues",
+
+        replayGame: "Riluaj të gjithë lojën",
+        replayAgain: "Riluaj",
+        replayPlaying: "Loja po përsëritet...",
+        replayPaused: "Riluajtja në pauzë",
+        replayFinished: "Riluajtja përfundoi",
+        replayPause: "Pauzë",
+        replayResume: "Vazhdo",
+        replayStop: "Ndalo",
+        replayProgress: "Progresi i riluajtjes",
+        move: "Lëvizja",
+
+        error: "Biblioteka e shahut nuk u ngarkua. Kontrollo internetin.",
+
+        levels: [
+            "Fillestar",
+            "Lehtë",
+            "Mesatar",
+            "Master",
+            "Pro"
+        ],
+
+        themes: [
+            "Klasike",
+            "Jeshile",
+            "Blu",
+            "Gri në të kaltër",
+            "Gri"
+        ],
+
+        pieceNames: {
+            k: "Mbreti",
+            q: "Mbretëresha",
+            r: "Torra",
+            b: "Oficeri",
+            n: "Kali",
+            p: "Pengu"
+        }
+    },
+
+    de: {
+        language: "Sprache",
+        board: "Schachbrett",
+        you: "Du",
+        white: "Weiß",
+        black: "Schwarz",
+        newGame: "Neues Spiel",
+        undo: "Zurück",
+        hint: "Tipp",
+        theme: "Brettfarbe",
+        challenge: "Wähle deine Spielstufe",
+        stats: "Statistik gegen die KI",
+        wins: "Siege",
+        losses: "Niederlagen",
+        draws: "Remis",
+        history: "Zugverlauf",
+        live: "Zurück zum Spiel",
+        promotion: "Bauern umwandeln",
+        cancel: "Abbrechen",
+        empty: "Die Züge erscheinen hier.",
+        turn: "Du bist am Zug.",
+        check: "Schach! Du bist am Zug.",
+        thinking: "MasterPro AI denkt nach...",
+        analyzing: "Ein Tipp wird gesucht...",
+        suggestion: "Vorgeschlagener Zug",
+        review: "Stellung",
+        win: "Du hast MasterPro AI besiegt!",
+        lose: "MasterPro AI hat gewonnen.",
+        draw: "Die Partie endet remis.",
+        winNote: "Glückwunsch zum Sieg!",
+        loseNote: "Versuche es mit einer neuen Partie.",
+        drawNote: "Die Partie endet ohne Sieger.",
+        showMedal: "Medaille anzeigen",
+        closeMedal: "Medaille schließen",
+        medalError: "Medaillenbild nicht gefunden.",
+        claim: "Remis beanspruchen",
+        claimHelp: "Wähle den Zug für ein Remis.",
+        previous: "Vorherige Stellung",
+        next: "Nächste Stellung",
+
+        replayGame: "Ganze Partie wiederholen",
+        replayAgain: "Wiederholen",
+        replayPlaying: "Partie wird wiederholt...",
+        replayPaused: "Wiedergabe pausiert",
+        replayFinished: "Wiedergabe beendet",
+        replayPause: "Pause",
+        replayResume: "Fortsetzen",
+        replayStop: "Stopp",
+        replayProgress: "Wiedergabefortschritt",
+        move: "Zug",
+
+        error: "Die Schachbibliothek konnte nicht geladen werden.",
+
+        levels: [
+            "Anfänger",
+            "Leicht",
+            "Mittel",
+            "Meister",
+            "Pro"
+        ],
+
+        themes: [
+            "Klassisch",
+            "Grün",
+            "Blau",
+            "Blaugrau",
+            "Grau"
+        ],
+
+        pieceNames: {
+            k: "König",
+            q: "Dame",
+            r: "Turm",
+            b: "Läufer",
+            n: "Springer",
+            p: "Bauer"
+        }
+    }
+};
+
+/* =========================================
+   NGJYRAT DHE FIGURAT
+   ========================================= */
+
+const themes = {
+    brown: ["#f0d9b5", "#b58863"],
+    green: ["#eeeed2", "#769656"],
+    blue: ["#e1e7ef", "#6485a6"],
+    gold: ["#f5e7bd", "#b99a52"],
+    darkblue: ["#d6dfe8", "#3b526e"],
+    olive: ["#e8e3c7", "#868b59"],
+    caramel: ["#f5dfbe", "#c39360"],
+    turquoise: ["#e0eee9", "#528e89"],
+    graphite: ["#d9dcdf", "#505966"]
+};
+
+const pieces = {
+    w: {
+        k: "♔",
+        q: "♕",
+        r: "♖",
+        b: "♗",
+        n: "♘",
+        p: "♙"
+    },
+
+    b: {
+        k: "♚",
+        q: "♛",
+        r: "♜",
+        b: "♝",
+        n: "♞",
+        p: "♟"
+    }
+};
+
+/* =========================================
+   LOCAL STORAGE
+   ========================================= */
+
+function read(key, fallback) {
+
+    try {
+        return localStorage.getItem(
+            "chessMasterPro" + key
+        ) ?? fallback;
+
+    } catch {
+        return fallback;
+    }
+}
+
+function write(key, value) {
+
+    try {
+        localStorage.setItem(
+            "chessMasterPro" + key,
+            value
+        );
+    } catch {}
+}
+
+function readJSON(key, fallback) {
+
+    try {
+        return JSON.parse(
+            read(key, "null")
+        ) ?? fallback;
+
+    } catch {
+        return fallback;
+    }
+}
+
+let language = read("Language", "en");
+
+if (!Object.hasOwn(translations, language)) {
+    language = "en";
+}
+
+let theme = read("BoardTheme", "brown");
+
+if (!Object.hasOwn(themes, theme)) {
+    theme = "brown";
+}
+
+const t = key => translations[language][key];
+
+let saved = readJSON("Game", {});
+
+if (!saved || typeof saved !== "object") {
+    saved = {};
+}
+
+let level = Number(saved.level ?? 0);
+
+if (
+    !Number.isInteger(level) ||
+    level < 0 ||
+    level > 4
+) {
+    level = 0;
+}
+
+let stats = {
+    wins: 0,
+    losses: 0,
+    draws: 0
+};
+
+const oldStats =
+    saved.stats ?? readJSON("Stats", {});
+
+for (const key of Object.keys(stats)) {
+
+    if (
+        Number.isSafeInteger(oldStats[key]) &&
+        oldStats[key] >= 0
+    ) {
+        stats[key] = oldStats[key];
+    }
+}
+
+/* =========================================
+   GAME STATE
+   ========================================= */
+
+let game = null;
+
+let historyMoves = [];
+let qualities = [];
+let positionCounts = new Map();
+
+let selected = null;
+let legalMoves = [];
+let suggested = null;
+let reviewPly = null;
+
+let claimed = false;
+let claiming = false;
+let claimOptions = null;
+
+let recordedResult = null;
+let medalDismissed = false;
+let visibleMedal = null;
+let previewMedal = null;
+
+let busy = "";
+let activeWorker = null;
+let aiTimer = null;
+let jobToken = 0;
+
+let replayState = "idle";
+let replayTimer = null;
+let replayToken = 0;
+
+let libraryURL = $("chess-library").src;
+
+/* SHPEJTËSIA E RILUAJTJES */
+
+const REPLAY_DELAY = 1100;
+const REPLAY_ANIMATION = 450;
+
+const resultKeys = {
+    win: "wins",
+    lose: "losses",
+    draw: "draws"
+};
+
+/* =========================================
+   RREGULLAT E SHAHUT
+   ========================================= */
+
+function positionInfo(position) {
+
+    const [
+        board,
+        side,
+        castle,
+        target,
+        clock
+    ] = position.fen().split(" ");
+
+    const enPassant =
+        target !== "-" &&
+        position.moves({
+            verbose: true
+        }).some(
+            move => move.flags.includes("e")
+        );
+
+    return {
+        key: [
+            board,
+            side,
+            castle,
+            enPassant ? target : "-"
+        ].join(" "),
+
+        clock: Number(clock)
+    };
+}
+
+function rememberPosition(position, counts) {
+
+    const key = positionInfo(position).key;
+
+    counts.set(
+        key,
+        (counts.get(key) ?? 0) + 1
+    );
+
+    return key;
+}
+
+function replay(history) {
+
+    const position = new Chess();
+    const counts = new Map();
+
+    rememberPosition(position, counts);
+
+    for (const san of history) {
+
+        if (
+            typeof san !== "string" ||
+            !position.move(san)
+        ) {
+            break;
+        }
+
+        rememberPosition(position, counts);
+    }
+
+    return {
+        position,
+        counts
+    };
+}
+
+function positionResult(position, counts) {
+
+    if (position.in_checkmate()) {
+
+        return position.turn() === "b"
+            ? "win"
+            : "lose";
+    }
+
+    if (
+        position.in_stalemate() ||
+        position.insufficient_material()
+    ) {
+        return "draw";
+    }
+
+    const info = positionInfo(position);
+
+    if (
+        info.clock >= 150 ||
+        (counts.get(info.key) ?? 0) >= 5
+    ) {
+        return "draw";
+    }
+
+    return null;
+}
+
+function currentResult() {
+
+    if (!game) return null;
+
+    return claimed
+        ? "draw"
+        : positionResult(game, positionCounts);
+}
+
+function drawOptions(position, counts) {
+
+    const info = positionInfo(position);
+
+    if (
+        info.clock >= 100 ||
+        (counts.get(info.key) ?? 0) >= 3
+    ) {
+        return {
+            now: true,
+            moves: []
+        };
+    }
+
+    const repeated = [...counts.values()].some(
+        count => count >= 2
+    );
+
+    const moves = [];
+
+    if (info.clock >= 99 || repeated) {
+
+        for (const move of position.moves({
+            verbose: true
+        })) {
+
+            if (
+                move.piece === "p" ||
+                move.captured
+            ) {
+                continue;
+            }
+
+            position.move(move);
+
+            const next = positionInfo(position);
+
+            position.undo();
+
+            if (
+                next.clock >= 100 ||
+                (counts.get(next.key) ?? 0) >= 2
+            ) {
+                moves.push(move);
+            }
+        }
+    }
+
+    return {
+        now: false,
+        moves
+    };
+}
+
+/* =========================================
+   RUAJTJA E LOJËS
+   ========================================= */
+/* SAVE FINISHED GAME TO ARCHIVE */
+
+function saveGameToArchive(result) {
+    try {
+        const archive = JSON.parse(
+            localStorage.getItem("ChessMasterPRO_Archive") || "[]"
+        );
+
+        archive.push({
+            id: archive.length + 1,
+            date: new Date().toISOString(),
+            result: result,
+            level: level,
+            history: game.history(),
+            claimed: claimed
+        });
+
+        localStorage.setItem(
+            "ChessMasterPRO_Archive",
+            JSON.stringify(archive)
+        );
+
+    } catch (error) {
+        console.error("Archive error:", error);
+    }
+}
+function saveGame() {
+
+    if (!game || window.archiveReplayActive) return;
+
+    write("Game", JSON.stringify({
+        history: game.history(),
+        level,
+        stats,
+        claimed,
+        recordedResult
+    }));
+
+    write("Stats", JSON.stringify(stats));
+}
+
+function restoreGame() {
+
+    const restored = replay(
+        Array.isArray(saved.history)
+            ? saved.history
+            : []
+    );
+
+    game = restored.position;
+
+    positionCounts = restored.counts;
+
+    historyMoves = game.history({
+        verbose: true
+    });
+
+  qualities = historyMoves.map(() => null); 
+
+    claimed = saved.claimed === true;
+
+    recordedResult =
+        Object.hasOwn(
+            resultKeys,
+            saved.recordedResult
+        )
+            ? saved.recordedResult
+            : null;
+
+    if (recordedResult && !currentResult()) {
+
+        const key = resultKeys[recordedResult];
+
+        stats[key] = Math.max(
+            0,
+            stats[key] - 1
+        );
+
+        recordedResult = null;
+    }
+
+    recordResult();
+    saveGame();
+}
+
+function recordResult() {
+
+    const result = currentResult();
+
+    if (!result || recordedResult || window.archiveReplayActive) {
+        return;
+    }
+
+    stats[resultKeys[result]]++;
+
+    recordedResult = result;
+    
+    saveGame();
+}
+
+/* =========================================
+   SISTEMI I MEDALJEVE HD
+   ========================================= */
+
+function hideMedal() {
+
+    $("medal-overlay").hidden = true;
+
+    visibleMedal = null;
+}
+
+ function showMedal(result) {
+
+    if (result !== "win" && result !== "lose") {
+        hideMedal();
+        return;
+    }
+
+    const design = $("game-finish-design");
+    const container = $("medal-container");
+    const overlay = $("medal-overlay");
+
+    const changed =
+        visibleMedal !== result || overlay.hidden;
+
+    design.classList.toggle("lose", result === "lose");
+
+    const finishTexts = {
+        sq: {
+            win: ["FITORE", "Urime!"],
+            lose: ["HUMBJE", "Provo përsëri!"]
+        },
+        en: {
+            win: ["VICTORY", "Congratulations!"],
+            lose: ["DEFEAT", "Try again!"]
+        },
+        de: {
+            win: ["SIEG", "Glückwunsch!"],
+            lose: ["NIEDERLAGE", "Versuche es erneut!"]
+        }
+    };
+
+    const language =
+        finishTexts[$("language").value] || finishTexts.en;
+
+    $("finish-title").textContent = language[result][0];
+
+    $("finish-message").textContent = language[result][1];
+
+    visibleMedal = result;
+
+    overlay.hidden = false;
+
+    if (changed) {
+        container.classList.remove("animate");
+        void container.offsetWidth;
+        container.classList.add("animate");
+    }
+}
+
+/* SHFAQJA AUTOMATIKE */
+
+function updateMedal() {
+
+    if (previewMedal) {
+
+        showMedal(previewMedal);
+
+        return;
+    }
+
+    const result = currentResult();
+
+    if (
+        replayState !== "idle" ||
+        reviewPly !== null ||
+        medalDismissed ||
+        !result ||
+        result === "draw"
+    ) {
+
+        hideMedal();
+
+        return;
+    }
+
+    showMedal(result);
+}
+
+/* MBYLLJA ME X */
+
+$("medal-close").onclick = () => {
+
+    if (!previewMedal || currentResult()) {
+
+        medalDismissed = true;
+    }
+
+    previewMedal = null;
+
+    hideMedal();
+};
+
+/* RIHAPJA E MEDALJES */
+
+$("show-medal").onclick = () => {
+
+    const result = currentResult();
+
+    if (
+        result === "win" ||
+        result === "lose"
+    ) {
+
+        previewMedal = null;
+
+        cancelReplay();
+
+        reviewPly = null;
+
+        medalDismissed = false;
+
+        render();
+    }
+};
+
+/* TESTIMI I MEDALJEVE */
+
+window.testMedal = function(type = "win") {
+
+    if (
+        type === "win" ||
+        type === "lose"
+    ) {
+
+        previewMedal = type;
+
+        showMedal(type);
+    }
+};
+
+/* =========================================
+   RILUAJTJA E LOJËS
+   ========================================= */
+
+function cancelReplay() {
+
+    replayToken++;
+
+    clearTimeout(replayTimer);
+
+    replayTimer = null;
+
+    replayState = "idle";
+}
+
+function animatePiece(from, to, move = null) {
+
+    const fromCell = cells.find(
+        cell => cell.dataset.square === from
+    );
+
+    const toCell = cells.find(
+        cell => cell.dataset.square === to
+    );
+
+    if (!fromCell || !toCell) return;
+
+    const piece = toCell.querySelector(".piece");
+
+    if (!piece) return;
+
+    if (
+        window.matchMedia(
+            "(prefers-reduced-motion: reduce)"
+        ).matches ||
+        typeof piece.animate !== "function"
+    ) {
+        return;
+    }
+
+    const fromBox =
+        fromCell.getBoundingClientRect();
+
+    const toBox =
+        toCell.getBoundingClientRect();
+
+    const dx =
+        fromBox.left +
+        fromBox.width / 2 -
+        toBox.left -
+        toBox.width / 2;
+
+    const dy =
+        fromBox.top +
+        fromBox.height / 2 -
+        toBox.top -
+        toBox.height / 2;
+
+    toCell.classList.add("moving");
+
+    const finalSymbol = piece.textContent;
+
+    if (move?.promotion) {
+
+        piece.textContent =
+            pieces[move.color].p;
+    }
+
+    const animation = piece.animate(
+        [
+            {
+                transform:
+                    "translate(" +
+                    dx +
+                    "px," +
+                    dy +
+                    "px)"
+            },
+            {
+                transform: "translate(0px,0px)"
+            }
+        ],
+        {
+            duration: REPLAY_ANIMATION,
+            easing: "ease-in-out"
+        }
+    );
+
+    animation.onfinish = () => {
+
+        if (piece.isConnected) {
+
+            piece.textContent = finalSymbol;
+
+            toCell.classList.remove("moving");
+        }
+    };
+}
+
+function animateReplayMove(move) {
+
+    if (!move) return;
+
+    animatePiece(move.from, move.to, move);
+
+    const rank =
+        move.color === "w" ? "1" : "8";
+
+    if (move.flags.includes("k")) {
+
+        animatePiece(
+            "h" + rank,
+            "f" + rank
+        );
+    }
+
+    if (move.flags.includes("q")) {
+
+        animatePiece(
+            "a" + rank,
+            "d" + rank
+        );
+    }
+}
+
+function scheduleReplayStep() {
+
+    clearTimeout(replayTimer);
+
+    if (replayState !== "playing") {
+        return;
+    }
+
+    const token = replayToken;
+
+    replayTimer = setTimeout(() => {
+
+        if (
+            token !== replayToken ||
+            replayState !== "playing"
+        ) {
+            return;
+        }
+
+        replayStep();
+
+    }, REPLAY_DELAY);
+}
+
+function replayStep() {
+
+    if (
+        !game ||
+        replayState !== "playing" ||
+        reviewPly === null
+    ) {
+        return;
+    }
+
+    if (reviewPly >= historyMoves.length) {
+
+        replayState = "finished";
+
+        clearTimeout(replayTimer);
+
+        replayTimer = null;
+
+        render();
+
+        return;
+    }
+
+    const move = historyMoves[reviewPly];
+
+    reviewPly++;
+
+    const finished =
+        reviewPly >= historyMoves.length;
+
+    if (finished) {
+
+        replayState = "finished";
+
+        clearTimeout(replayTimer);
+
+        replayTimer = null;
+    }
+
+    render(move);
+
+    if (!finished) {
+
+        scheduleReplayStep();
+    }
+}
+
+function startReplay() {
+
+    if (
+        !game ||
+        !currentResult() ||
+        !historyMoves.length
+    ) {
+        return;
+    }
+
+    previewMedal = null;
+
+    cancelReplay();
+
+    clearSelection();
+
+    medalDismissed = true;
+
+    hideMedal();
+
+    reviewPly = 0;
+
+    replayState = "playing";
+
+    render();
+
+    $("board-frame").scrollIntoView({
+        behavior: "smooth",
+        block: "nearest"
+    });
+
+    scheduleReplayStep();
+}
+
+function toggleReplayPause() {
+
+    if (replayState === "playing") {
+
+        clearTimeout(replayTimer);
+
+        replayTimer = null;
+
+        replayToken++;
+
+        replayState = "paused";
+
+        render();
+
+        return;
+    }
+
+    if (replayState === "paused") {
+
+        replayState = "playing";
+
+        render();
+
+        scheduleReplayStep();
+    }
+}
+function replayBack() {
+
+    if (reviewPly === null ||
+        replayState === "idle" ||
+        reviewPly <= 0) {
+        return;
+    }
+
+    clearTimeout(replayTimer);
+    replayTimer = null;
+    replayToken++;
+
+    replayState = "paused";
+
+    reviewPly--;
+
+    render();
+}
+/* RESTORE CURRENT GAME */
+
+function restoreArchiveGame() {
+    const backup = window.archiveGameBackup;
+
+    if (!backup) return;
+
+    cancelReplay();
+
+    game = backup.game;
+    positionCounts = backup.positionCounts;
+    historyMoves = backup.historyMoves;
+    level = backup.level;
+    claimed = backup.claimed;
+    recordedResult = backup.recordedResult;
+
+    reviewPly = null;
+    previewMedal = null;
+    medalDismissed = backup.medalDismissed;
+
+    window.archiveReplayActive = false;
+    document.body.classList.remove("archive-replay-mode");
+    $("archive-stop").hidden = true;
+    window.archiveGameBackup = null;
+
+    clearSelection();
+    createLevels();
+    render();
+    if (!currentResult() && game.turn() === "b") {
+    startAI();   
+}
+}
+function stopReplay() {
+    if (window.archiveReplayActive) {
+        restoreArchiveGame();
+        return;
+    }
+    previewMedal = null;
+
+    cancelReplay();
+
+    reviewPly = null;
+
+    clearSelection();
+
+    medalDismissed = true;
+
+    render();
+}
+
+function renderReplayControls(result) {
+
+    const available =
+        !!result && historyMoves.length > 0;
+
+    $("replay-panel").hidden = !available;
+    $("side-replay-controls").hidden =
+    !available || replayState === "idle";
+
+    if (!available) return;
+
+    const active =
+        replayState !== "idle";
+
+    $("replay-details").hidden = !active;
+
+    $("replay-start-text").textContent =
+        active
+            ? t("replayAgain")
+            : t("replayGame");
+
+    $("replay-pause").hidden =
+        replayState === "finished";
+
+    $("replay-pause").querySelector(".replay-icon")
+    .innerHTML = replayState === "paused"
+    ? `<svg width="27" height="27" viewBox="0 0 24 24">
+        <path d="M6 3 L21 12 L6 21 Z" fill="currentColor"/>
+       </svg>`
+    : `<svg width="27" height="27" viewBox="0 0 24 24">
+        <rect x="5" y="3" width="5" height="18" rx="1" fill="currentColor"/>
+        <rect x="14" y="3" width="5" height="18" rx="1" fill="currentColor"/>
+       </svg>`;
+
+$("replay-pause").querySelector(".replay-label")
+    .textContent = replayState === "paused"
+        ? t("replayResume") : t("replayPause");
+
+$("replay-back").querySelector(".replay-label")
+    .textContent = t("undo");
+
+$("replay-stop").querySelector(".replay-label")
+    .textContent = t("replayStop");
+
+$("replay-again").querySelector(".replay-label")
+    .textContent = t("replayAgain");
+
+$("replay-back").disabled =
+    reviewPly === null || reviewPly <= 0;
+
+const miniCurrent = reviewPly ?? 0;
+const miniTotal = historyMoves.length;
+
+$("mini-replay-counter").textContent =
+    miniCurrent + " / " + miniTotal;
+
+$("mini-replay-ring").setAttribute(
+    "stroke-dashoffset",
+    100 - (miniTotal ? miniCurrent / miniTotal * 100 : 0)
+);
+const current = reviewPly ?? historyMoves.length;
+
+const total = historyMoves.length;
+    const percent = total
+        ? Math.round(current / total * 100)
+        : 0;
+
+    const statusKey = {
+        playing: "replayPlaying",
+        paused: "replayPaused",
+        finished: "replayFinished"
+    }[replayState];
+
+    $("replay-status").textContent =
+        statusKey ? t(statusKey) : "";
+
+    $("replay-counter").textContent =
+        t("move") + " " + current + " / " + total;
+
+    $("replay-progress-bar").style.width =
+        percent + "%";
+
+    $("replay-progress").setAttribute(
+        "aria-valuenow",
+        String(percent)
+    );
+
+    $("replay-progress").setAttribute(
+        "aria-label",
+        t("replayProgress")
+    );
+}
+
+$("replay-start").onclick = startReplay;
+$("medal-replay").onclick = startReplay;
+$("replay-pause").onclick = toggleReplayPause;
+
+$("replay-stop").onclick = stopReplay;
+$("replay-back").onclick = replayBack;
+$("replay-again").onclick = startReplay;
+/* =========================================
+   MASTERPRO ARTIFICIAL INTELLIGENCE
+   ========================================= */
+
+function engine(job, emit) {
+
+    const restored = replay(job.history);
+
+    const position = restored.position;
+
+    const counts = restored.counts;
+
+    const values = {
+        p: 100,
+        n: 320,
+        b: 330,
+        r: 500,
+        q: 900,
+        k: 0
+    };
+
+    const openings = [
+        "e4 e5 Nf3 Nc6 Bb5 a6",
+        "e4 e5 Nf3 Nc6 Bc4 Bc5",
+        "e4 c5 Nf3 d6 d4 cxd4",
+        "e4 e6 d4 d5",
+        "e4 c6 d4 d5",
+        "d4 d5 c4 e6 Nc3 Nf6",
+        "d4 Nf6 c4 g6 Nc3 Bg7",
+        "d4 d5 c4 c6",
+        "Nf3 d5 d4 Nf6",
+        "c4 e5 Nc3 Nf6"
+    ];
+
+    const timeout = Symbol("timeout");
+
+    let deadline = Infinity;
+
+    function evaluate() {
+
+        let score = 0;
+
+        position.board().forEach((row, r) => {
+
+            row.forEach((piece, c) => {
+
+                if (!piece) return;
+
+                let value = values[piece.type];
+
+                const center =
+                    7 -
+                    Math.abs(3.5 - r) -
+                    Math.abs(3.5 - c);
+
+                if (
+                    piece.type === "n" ||
+                    piece.type === "b"
+                ) {
+
+                    value += center * 5;
+                }
+
+                if (piece.type === "p") {
+
+                    value += (
+                        piece.color === "w"
+                            ? 7 - r
+                            : r
+                    ) * 5;
+                }
+
+                score +=
+                    piece.color === position.turn()
+                        ? value
+                        : -value;
+            });
+        });
+
+        return score;
+    }
+
+    function priority(move) {
+
+        let score = 0;
+
+        if (move.captured) {
+
+            score +=
+                values[move.captured] * 10 -
+                values[move.piece];
+        }
+
+        if (move.promotion) {
+
+            score += values[move.promotion];
+        }
+
+        return score;
+    }
+
+    function orderedMoves() {
+
+        return position.moves({
+            verbose: true
+        }).sort(
+            (a, b) =>
+                priority(b) - priority(a)
+        );
+    }
+
+    function withMove(move, callback) {
+
+        position.move(move);
+
+        const key = rememberPosition(
+            position,
+            counts
+        );
+
+        try {
+
+            return callback();
+
+        } finally {
+
+            if (counts.get(key) === 1) {
+
+                counts.delete(key);
+
+            } else {
+
+                counts.set(
+                    key,
+                    counts.get(key) - 1
+                );
+            }
+
+            position.undo();
+        }
+    }
+
+    function search(depth, alpha, beta, ply) {
+
+        if (performance.now() >= deadline) {
+
+            throw timeout;
+        }
+
+        if (position.in_checkmate()) {
+
+            return -100000 + ply;
+        }
+
+        const result =
+            positionResult(position, counts);
+
+        if (result === "draw") {
+
+            return 0;
+        }
+
+        const info = positionInfo(position);
+
+        const canDraw =
+            info.clock >= 100 ||
+            (counts.get(info.key) ?? 0) >= 3;
+
+        if (depth === 0) {
+
+            const value = evaluate();
+
+            return canDraw
+                ? Math.max(0, value)
+                : value;
+        }
+
+        let best =
+            canDraw ? 0 : -Infinity;
+
+        alpha = Math.max(alpha, best);
+
+        if (alpha >= beta) return best;
+
+        for (const move of orderedMoves()) {
+
+            const score = withMove(
+                move,
+                () => -search(
+                    depth - 1,
+                    -beta,
+                    -alpha,
+                    ply + 1
+                )
+            );
+
+            best = Math.max(best, score);
+
+            alpha = Math.max(alpha, score);
+
+            if (alpha >= beta) break;
+        }
+
+        return best;
+    }
+
+    function rankMoves(maxDepth, budget) {
+
+        let ranked = orderedMoves().map(
+            move => ({
+                move,
+                score: 0
+            })
+        );
+
+        deadline =
+            performance.now() + budget;
+
+        for (
+            let depth = 1;
+            depth <= maxDepth;
+            depth++
+        ) {
+
+            try {
+
+                const next = [];
+
+                for (const entry of ranked) {
+
+                    const score = withMove(
+                        entry.move,
+                        () => -search(
+                            depth - 1,
+                            -Infinity,
+                            Infinity,
+                            1
+                        )
+                    );
+
+                    next.push({
+                        move: entry.move,
+                        score
+                    });
+                }
+
+                ranked = next.sort(
+                    (a, b) => b.score - a.score
+                );
+
+            } catch (error) {
+
+                if (error !== timeout) {
+
+                    throw error;
+                }
+
+                break;
+            }
+        }
+
+        return ranked;
+    }
+
+    function rateMove() {
+    return null;
+}
+
+    if (job.hint) {
+
+        const ranked = rankMoves(2, 450);
+
+        emit({
+            done: true,
+            hint: ranked[0]?.move ?? null
+        });
+
+        return;
+    }
+
+    if (job.human) {
+
+        const ranked = rankMoves(2, 350);
+
+        const played =
+            position.move(job.human);
+
+        if (!played) {
+
+            throw new Error("Invalid move");
+        }
+
+        rememberPosition(position, counts);
+
+        emit({
+            rating: rateMove(
+                ranked,
+                played,
+                job.history
+            )
+        });
+    }
+
+    if (
+        positionResult(position, counts) ||
+        position.turn() !== "b"
+    ) {
+
+        emit({ done: true });
+
+        return;
+    }
+
+    const difficulty = job.level ?? 0;
+
+    const depth = [
+        1,
+        1,
+        2,
+        3,
+        4
+    ][difficulty];
+
+    const budget = [
+        200,
+        300,
+        650,
+        1200,
+        2500
+    ][difficulty];
+
+    const ranked = rankMoves(depth, budget);
+
+    if (!ranked.length) {
+
+        emit({ done: true });
+
+        return;
+    }
+
+    if (ranked[0].score < 0) {
+
+        const options =
+            drawOptions(position, counts);
+
+        if (
+            options.now ||
+            options.moves.length
+        ) {
+
+            emit({
+                done: true,
+                claim: true
+            });
+
+            return;
+        }
+    }
+
+    let chosen;
+
+    if (difficulty === 0) {
+
+        chosen = ranked[
+            Math.floor(
+                Math.random() * ranked.length
+            )
+        ];
+
+    } else if (difficulty === 1) {
+
+        const pool = ranked.slice(0, 4);
+
+        chosen = pool[
+            Math.floor(
+                Math.random() * pool.length
+            )
+        ];
+
+    } else {
+
+        chosen = ranked[0];
+    }
+
+    const previous = position.history();
+
+    const played = position.move(chosen.move);
+
+    emit({
+        done: true,
+        reply: chosen.move,
+        rating: rateMove(
+            ranked,
+            played,
+            previous
+        )
+    });
+}
+
+/* =========================================
+   WEB WORKER
+   ========================================= */
+
+function cancelAI() {
+
+    jobToken++;
+
+    clearTimeout(aiTimer);
+
+    if (activeWorker) {
+
+        activeWorker.terminate();
+
+        activeWorker = null;
+    }
+
+    busy = "";
+}
+
+function runJob(job, receive) {
+
+    const token = ++jobToken;
+
+    let completed = false;
+
+    let fallbackStarted = false;
+
+    function deliver(message) {
+
+        if (
+            token !== jobToken ||
+            completed
+        ) {
+            return;
+        }
+
+        if (message.done) {
+
+            completed = true;
+
+            if (activeWorker) {
+
+                activeWorker.terminate();
+
+                activeWorker = null;
+            }
+        }
+
+        receive(message);
+    }
+
+    function fallback() {
+
+        if (
+            token !== jobToken ||
+            completed ||
+            fallbackStarted
+        ) {
+            return;
+        }
+
+        fallbackStarted = true;
+
+        if (activeWorker) {
+
+            activeWorker.terminate();
+
+            activeWorker = null;
+        }
+
+        setTimeout(() => {
+
+            if (token !== jobToken) return;
+
+            try {
+
+                engine(job, deliver);
+
+            } catch (error) {
+
+                console.error(error);
+
+                deliver({
+                    done: true,
+                    failed: true
+                });
+            }
+
+        }, 0);
+    }
+
+    try {
+
+        const workerCode =
+
+            "importScripts(" +
+                JSON.stringify(libraryURL) +
+            ");\n" +
+
+            [
+                positionInfo,
+                rememberPosition,
+                replay,
+                positionResult,
+                drawOptions,
+                engine
+            ].map(
+                fn => fn.toString()
+            ).join("\n") +
+
+            "\nself.onmessage = function(event) {" +
+                "try {" +
+                    "engine(event.data, function(message) {" +
+                        "self.postMessage(message);" +
+                    "});" +
+                "} catch(error) {" +
+                    "self.postMessage({failed:true});" +
+                "}" +
+            "};";
+
+        const blob = new Blob(
+            [workerCode],
+            {
+                type: "application/javascript"
+            }
+        );
+
+        const url = URL.createObjectURL(blob);
+
+        try {
+
+            activeWorker = new Worker(url);
+
+        } finally {
+
+            URL.revokeObjectURL(url);
+        }
+
+        activeWorker.onmessage = event => {
+
+            if (event.data.failed) {
+
+                fallback();
+
+            } else {
+
+                deliver(event.data);
+            }
+        };
+
+        activeWorker.onerror = event => {
+
+            event.preventDefault();
+
+            fallback();
+        };
+
+        activeWorker.postMessage(job);
+
+    } catch {
+
+        fallback();
+    }
+}
+
+/* =========================================
+   LËVIZJET E SHAHUT
+   ========================================= */
+
+function clearSelection() {
+
+    selected = null;
+
+    legalMoves = [];
+
+    suggested = null;
+
+    claiming = false;
+}
+
+function commitMove(move, rating = null) {
+
+    const played = game.move(move);
+
+    if (!played) return false;
+
+    historyMoves.push(played);
+
+    qualities.push(rating);
+
+    rememberPosition(
+        game,
+        positionCounts
+    );
+
+    clearSelection();
+
+    claimOptions = null;
+
+    recordResult();
+
+    saveGame();
+
+    return true;
+}
+
+function finishClaim() {
+
+    claimed = true;
+
+    clearSelection();
+
+    recordResult();
+
+    saveGame();
+
+    render();
+}
+
+function startAI(human = null) {
+
+if (!game || window.archiveReplayActive) return;
+
+    if (
+        !human &&
+        (
+            currentResult() ||
+            game.turn() !== "b"
+        )
+    ) {
+        return;
+    }
+
+    busy = "thinking";
+
+    const history = game.history();
+
+    const index = history.length - 1;
+
+    if (human) {
+
+        history.pop();
+    }
+
+    runJob(
+        {
+            history,
+            human: human?.san,
+            level
+        },
+
+        message => {
+
+            if (!message.done) {
+
+                qualities[index] =
+                    message.rating;
+
+                saveGame();
+
+                render();
+
+                return;
+            }
+
+            aiTimer = setTimeout(() => {
+
+                busy = "";
+
+                if (
+                    !currentResult() &&
+                    game.turn() === "b"
+                ) {
+
+                    if (message.claim) {
+
+                        finishClaim();
+
+                    } else {
+
+                        const reply =
+                            message.reply ??
+                            game.moves({
+                                verbose: true
+                            })[0];
+
+                        if (reply) {
+
+                            commitMove(
+                                reply,
+                                message.rating ?? null
+                            );
+                        }
+                    }
+                }
+
+                render();
+
+            }, 180);
+        }
+    );
+
+    render();
+}
+
+function makeMove(move) {
+
+    if (claiming) {
+
+        finishClaim();
+
+        return;
+    }
+
+    previewMedal = null;
+
+    if (!commitMove(move)) {
+
+        return;
+    }
+
+    reviewPly = null;
+
+    render();
+
+    startAI(
+        historyMoves.at(-1)
+    );
+}
+
+/* =========================================
+   CHESSBOARD
+   ========================================= */
+
+const cells = [];
+
+function createBoard() {
+
+    $("board").replaceChildren();
+
+    cells.length = 0;
+
+    for (let row = 0; row < 8; row++) {
+
+        for (let col = 0; col < 8; col++) {
+
+            const square =
+                files[col] + (8 - row);
+
+            const cell =
+                document.createElement("button");
+
+            cell.type = "button";
+
+            cell.className =
+                "square" +
+
+                (
+                    (row + col) % 2
+                        ? " dark"
+                        : ""
+                );
+
+            cell.dataset.square = square;
+
+            cell.setAttribute(
+                "aria-label",
+                square
+            );
+
+            cell.addEventListener(
+                "click",
+                () => clickSquare(square)
+            );
+
+            cells.push(cell);
+
+            $("board").append(cell);
+        }
+    }
+}
+
+function clickSquare(square) {
+
+    if (
+        !game ||
+        busy ||
+        currentResult() ||
+        replayState !== "idle" ||
+        game.turn() !== "w" ||
+        reviewPly !== null ||
+        $("promotion").open
+    ) {
+        return;
+    }
+
+    previewMedal = null;
+
+    const candidates = legalMoves.filter(
+        move => move.to === square
+    );
+
+    if (
+        candidates.some(
+            move => move.promotion
+        )
+    ) {
+
+        showPromotion(candidates);
+
+        return;
+    }
+
+    if (candidates.length === 1) {
+
+        makeMove(candidates[0]);
+
+        return;
+    }
+
+    const piece = game.get(square);
+
+    if (
+        piece?.color === "w" &&
+        selected !== square
+    ) {
+
+        selected = square;
+
+        legalMoves = claiming
+
+            ? claimOptions.moves.filter(
+                move => move.from === square
+            )
+
+            : game.moves({
+                square,
+                verbose: true
+            });
+
+    } else {
+
+        selected = null;
+
+        legalMoves = [];
+    }
+
+    suggested = null;
+
+    render();
+}
+
+function showPromotion(candidates) {
+
+    $("promotion-options").replaceChildren();
+
+    for (const type of ["q", "r", "b", "n"]) {
+
+        const move = candidates.find(
+            candidate =>
+                candidate.promotion === type
+        );
+
+        if (!move) continue;
+
+        const button =
+            document.createElement("button");
+
+        button.className = "btn";
+
+        button.textContent =
+            pieces.w[type];
+
+        button.setAttribute(
+            "aria-label",
+            t("pieceNames")[type]
+        );
+
+        button.onclick = () => {
+
+            $("promotion").close();
+
+            makeMove(move);
+        };
+
+        $("promotion-options").append(button);
+    }
+
+    $("promotion").showModal();
+}
+
+function makeSpan(className, value) {
+
+    const span =
+        document.createElement("span");
+
+    span.className = className;
+
+    span.textContent = value;
+
+    return span;
+}
+
+function displayedPosition() {
+
+    if (reviewPly === null) {
+
+        return game;
+    }
+
+    const position = new Chess();
+
+    for (const move of historyMoves.slice(
+        0,
+        reviewPly
+    )) {
+
+        position.move(move.san);
+    }
+
+    return position;
+}
+
+function renderBoard(animatedMove = null) {
+
+    if (!game) return;
+
+    const position = displayedPosition();
+
+    const index =
+        (reviewPly ?? historyMoves.length) - 1;
+
+    const last = historyMoves[index];
+
+    const checkedColor =
+        position.in_check()
+            ? position.turn()
+            : null;
+
+    for (const cell of cells) {
+
+        const square = cell.dataset.square;
+
+        const piece = position.get(square);
+
+        cell.classList.remove("moving");
+
+        cell.replaceChildren();
+
+        cell.classList.toggle(
+            "selected",
+            reviewPly === null &&
+            selected === square
+        );
+
+        cell.classList.toggle(
+            "last",
+            square === last?.from ||
+            square === last?.to
+        );
+
+        cell.classList.toggle(
+            "check",
+            piece?.type === "k" &&
+            piece.color === checkedColor
+        );
+
+        cell.setAttribute(
+            "aria-label",
+
+            piece
+                ? square +
+                  " · " +
+                  t("pieceNames")[piece.type] +
+                  " · " +
+                  t(
+                      piece.color === "w"
+                          ? "white"
+                          : "black"
+                  )
+
+                : square
+        );
+
+        if (
+            reviewPly === null &&
+            legalMoves.some(
+                move => move.to === square
+            )
+        ) {
+
+            cell.append(
+                makeSpan(
+                    piece
+                        ? "capture-ring"
+                        : "move-dot",
+                    ""
+                )
+            );
+        }
+
+        if (piece) {
+
+            const color =
+                piece.color === "w"
+                    ? "white"
+                    : "black";
+
+            cell.append(
+                makeSpan(
+                    "piece " + color,
+                    pieces[piece.color][piece.type]
+                )
+            );
+        }
+
+        if (square[0] === "a") {
+
+            cell.append(
+                makeSpan(
+                    "coordinate rank",
+                    square[1]
+                )
+            );
+        }
+
+        if (square[1] === "1") {
+
+            cell.append(
+                makeSpan(
+                    "coordinate file",
+                    square[0]
+                )
+            );
+        }
+
+    }
+
+    if (animatedMove) {
+
+        animateReplayMove(animatedMove);
+    }
+}
+
+/* =========================================
+   HISTORIA E LËVIZJEVE
+   ========================================= */
+
+function showReview(ply) {
+
+    previewMedal = null;
+
+    cancelReplay();
+
+    const index = Math.max(
+        0,
+        Math.min(
+            ply,
+            historyMoves.length
+        )
+    );
+
+    reviewPly =
+        index === historyMoves.length
+            ? null
+            : index;
+
+    if (currentResult()) {
+
+        medalDismissed = true;
+    }
+
+    clearSelection();
+
+    render();
+}
+
+function renderHistory() {
+
+    const target = $("history");
+
+    const oldScroll = target.scrollTop;
+
+    target.replaceChildren();
+
+    if (!historyMoves.length) {
+
+        target.append(
+            makeSpan(
+                "history-empty",
+                t("empty")
+            )
+        );
+
+        return;
+    }
+
+    let activeItem = null;
+
+    const currentPly =
+        reviewPly ?? historyMoves.length;
+
+    for (
+        let i = 0;
+        i < historyMoves.length;
+        i += 2
+    ) {
+
+        for (const index of [i + 1, i]) {
+
+            const move = historyMoves[index];
+
+            if (!move) {
+
+                target.append(
+                    makeSpan(
+                        "history-item",
+                        ""
+                    )
+                );
+
+                continue;
+            }
+
+            const button =
+                document.createElement("button");
+
+            button.className =
+                "history-item";
+
+            const active =
+                index + 1 === currentPly;
+
+            button.classList.toggle(
+                "active",
+                active
+            );
+
+            if (active) {
+
+                activeItem = button;
+
+                button.setAttribute(
+                    "aria-current",
+                    "true"
+                );
+            }
+
+            const number =
+                Math.floor(index / 2) + 1;
+
+            button.append(
+
+                makeSpan(
+                    "number",
+
+                    number +
+                    (
+                        move.color === "b"
+                            ? "..."
+                            : "."
+                    )
+                ),
+
+                makeSpan(
+                    "san",
+                    move.san
+                )
+            );
+
+            button.onclick = null;
+            button.tabIndex = -1;
+            button.style.cursor = "default";
+
+                
+            
+
+            target.append(button);
+        }
+    }
+
+    target.scrollTop =
+        currentPly === 0
+            ? 0
+            : oldScroll;
+
+    if (activeItem) {
+
+        const itemBox =
+            activeItem.getBoundingClientRect();
+
+        const historyBox =
+            target.getBoundingClientRect();
+
+        if (itemBox.bottom > historyBox.bottom) {
+
+            target.scrollTop +=
+                itemBox.bottom - historyBox.bottom;
+        }
+
+        if (itemBox.top < historyBox.top) {
+
+            target.scrollTop +=
+                itemBox.top - historyBox.top;
+        }
+    }
+}
+
+/* =========================================
+   PESË NIVELET E AI-SË
+   ========================================= */
+
+function createLevels() {
+
+    $("levels").replaceChildren();
+
+    t("levels").forEach((name, index) => {
+
+        const button =
+            document.createElement("button");
+
+        button.className = "btn level";
+
+        button.disabled = !game || window.archiveReplayActive === true;
+
+        button.classList.toggle(
+            "active",
+            level === index
+        );
+
+        button.setAttribute(
+            "aria-pressed",
+            String(level === index)
+        );
+
+        const title =
+            document.createElement("span");
+
+        title.textContent = name;
+
+        const stars =
+            document.createElement("small");
+
+        stars.textContent =
+            "★".repeat(index + 1);
+
+        button.append(title, stars);
+
+    button.onclick = () => {
+
+    if (index === level) return;
+
+   const changeLevel = () => {
+    if (window.archiveReplayActive) return;
+
+    newGame();
+    level = index;
+    saveGame();
+    createLevels();
+    render();
+};
+
+    if (historyMoves.length > 0 && !currentResult()) {
+
+        const dialog = $("challenge-confirm");
+const challengeTranslations = {
+    sq: {
+        title: "Ndrysho sfidën?",
+        message: "Loja aktuale do të ndërpritet dhe do të fillojë një lojë e re.",
+        cancel: "Anulo",
+        accept: "Vazhdo"
+    },
+    en: {
+        title: "Change difficulty?",
+        message: "The current game will end and a new game will start.",
+        cancel: "Cancel",
+        accept: "Continue"
+    },
+    de: {
+        title: "Schwierigkeit ändern?",
+        message: "Das aktuelle Spiel wird beendet und ein neues Spiel gestartet.",
+        cancel: "Abbrechen",
+        accept: "Weiter"
+    }
+};
+
+const challengeLang =
+    challengeTranslations[$("language").value]
+    || challengeTranslations.en;
+
+$("challenge-title").textContent = challengeLang.title;
+$("challenge-message").textContent = challengeLang.message;
+$("challenge-cancel").textContent = challengeLang.cancel;
+$("challenge-accept").textContent = challengeLang.accept;
+
+dialog.setAttribute("aria-labelledby", "challenge-title");
+dialog.setAttribute("aria-describedby", "challenge-message");
+        $("challenge-current").textContent =
+            t("levels")[level];
+
+        $("challenge-next").textContent =
+            t("levels")[index];
+
+ const scrollToBoard = () => {
+    if (window.innerWidth <= 1070) {
+        requestAnimationFrame(() => {
+            $("board").scrollIntoView({
+                behavior: "smooth",
+                block: "center"
+            });
+        });
+    }
+};
+
+$("challenge-cancel").onclick = () => {
+    dialog.close();
+    scrollToBoard();
+};
+
+$("challenge-accept").onclick = () => {
+    dialog.close();
+    changeLevel();
+    scrollToBoard();
+};      
+
+        dialog.showModal();
+
+    } else {
+
+        changeLevel();
+
+    }
+};   
+
+        $("levels").append(button);
+    });
+}
+
+/* =========================================
+   NGJYRAT E TABELËS
+   ========================================= */
+
+function createThemes() {
+
+    $("palette").replaceChildren();
+
+    Object.entries(themes).forEach(
+
+        ([name, colors], index) => {
+
+            const button =
+                document.createElement("button");
+
+            button.className = "btn";
+
+            button.dataset.theme = name;
+
+            const swatch =
+                makeSpan("swatch", "");
+
+            swatch.style.setProperty(
+                "--a",
+                colors[0]
+            );
+
+            swatch.style.setProperty(
+                "--b",
+                colors[1]
+            );
+
+           button.append(swatch); 
+
+            button.onclick = () => {
+
+                theme = name;
+
+                write("BoardTheme", theme);
+
+                applyTheme();
+
+                $("themes").open = false;
+            };
+
+            $("palette").append(button);
+        }
+    );
+
+    applyTheme();
+}
+
+function applyTheme() {
+
+    const [light, dark] = themes[theme];
+
+    document.documentElement.style.setProperty(
+        "--light",
+        light
+    );
+
+    document.documentElement.style.setProperty(
+        "--dark",
+        dark
+    );
+
+    $("palette").querySelectorAll("button").forEach(
+        button => {
+
+            button.classList.toggle(
+                "active",
+                button.dataset.theme === theme
+            );
+
+            button.setAttribute(
+                "aria-pressed",
+                String(
+                    button.dataset.theme === theme
+                )
+            );
+        }
+    );
+}
+
+/* =========================================
+   NDRYSHIMI I GJUHËS
+   ========================================= */
+
+function translate() {
+
+    document.documentElement.lang = language;
+
+    $("language").value = language;
+// GAME ARCHIVE TRANSLATIONS
+const archiveTexts = {
+    en: {
+        title: "Past games",
+        replay: "Review",
+        close: "Close"
+    },
+    sq: {
+        title: "Lojërat e kaluara",
+        replay: "Rishiko",
+        close: "Mbyll"
+    },
+    de: {
+        title: "Vergangene Spiele",
+        replay: "Wiederholen",
+        close: "Schließen"
+    }
+};
+
+const archiveText = archiveTexts[language] || archiveTexts.en;
+
+$("archive-title").textContent = archiveText.title;
+$("archive-replay").textContent = "▶ " + archiveText.replay;
+const archiveStopTexts = {
+    en: "Stop review",
+    sq: "Ndalo rishikimin",
+    de: "Wiedergabe stoppen"
+};
+
+$("archive-stop").textContent =
+    "■ " + (archiveStopTexts[language] || archiveStopTexts.en);
+$("game-archive-btn").title = archiveText.title;
+$("game-archive-btn").setAttribute("aria-label", archiveText.title);
+$("archive-close").setAttribute("aria-label", archiveText.close);
+    $("language").setAttribute(
+        "aria-label",
+        t("language")
+    );
+
+    $("board").setAttribute(
+        "aria-label",
+        t("board")
+    );
+
+    document.querySelectorAll("[data-t]").forEach(
+        element => {
+
+            element.textContent =
+                t(element.dataset.t);
+        }
+    );
+
+    $("player-name").textContent =
+        t("you");
+
+    $("history-player").textContent =
+        t("you").toUpperCase();
+
+    createLevels();
+
+    createThemes();
+
+    render();
+}
+
+/* =========================================
+   RENDER
+   ========================================= */
+
+function render(animatedMove = null) {
+
+    if (!game) {
+
+        $("status").textContent =
+            t("error");
+
+        $("new-game").disabled = true;
+
+        $("undo").disabled = true;
+
+        $("hint").disabled = true;
+
+        $("replay-panel").hidden = true;
+
+        if (previewMedal) {
+
+            showMedal(previewMedal);
+        }
+
+        return;
+    }
+
+    const result = currentResult();
+
+    if (result) {
+
+        recordResult();
+    }
+
+    renderBoard(animatedMove);
+
+    renderHistory();
+
+    const ply =
+        reviewPly ?? historyMoves.length;
+
+    if (replayState === "playing") {
+
+        $("status").textContent =
+
+            "▶ " +
+            t("replayPlaying") +
+            " · " +
+            t("move") +
+            " " +
+            ply +
+            " / " +
+            historyMoves.length;
+
+    } else if (replayState === "paused") {
+
+        $("status").textContent =
+
+            "⏸ " +
+            t("replayPaused") +
+            " · " +
+            ply +
+            " / " +
+            historyMoves.length;
+
+    } else if (replayState === "finished") {
+
+        $("status").textContent =
+            "✓ " +
+            t("replayFinished");
+
+    } else if (reviewPly !== null) {
+
+        $("status").textContent =
+            t("review") +
+            " " +
+            reviewPly +
+            " / " +
+            historyMoves.length;
+
+    } else if (result) {
+
+        $("status").textContent =
+            t(result);
+
+    } else if (busy) {
+
+        $("status").textContent =
+            t(busy);
+
+    } else if (claiming) {
+
+        $("status").textContent =
+            t("claimHelp");
+
+    } else if (suggested) {
+
+        $("status").textContent =
+            t("suggestion") +
+            ": " +
+            suggested.from +
+            " → " +
+            suggested.to;
+
+    } else {
+
+        $("status").textContent =
+            game.in_check()
+                ? t("check")
+                : t("turn");
+    }
+
+    const shownPosition =
+        displayedPosition();
+
+    const showTurn =
+        reviewPly !== null
+
+            ? !shownPosition.in_checkmate() &&
+              ply < historyMoves.length
+
+            : !result;
+
+    $("white-dot").classList.toggle(
+        "active",
+        showTurn &&
+        shownPosition.turn() === "w"
+    );
+
+    $("black-dot").classList.toggle(
+        "active",
+        showTurn &&
+        shownPosition.turn() === "b"
+    );
+document.querySelector(".ai-square").classList.toggle(
+    "active",
+    showTurn && shownPosition.turn() === "b"
+);
+
+document.querySelector(".you-square").classList.toggle(
+    "active",
+    showTurn && shownPosition.turn() === "w"
+);
+    $("ai-level").textContent =
+        t("levels")[level] +
+        " · " +
+        t("black");
+
+    $("new-game").disabled = false;
+
+    $("undo").disabled =
+        historyMoves.length === 0 ||
+        reviewPly !== null ||
+        replayState !== "idle";
+
+    $("hint").hidden = level >= 3;
+
+    $("hint").disabled =
+        !!busy ||
+        !!result ||
+        reviewPly !== null ||
+        replayState !== "idle" ||
+        game.turn() !== "w";
+
+    const canClaim =
+        !busy &&
+        !result &&
+        reviewPly === null &&
+        replayState === "idle" &&
+        game.turn() === "w";
+
+    if (canClaim && !claimOptions) {
+
+        claimOptions = drawOptions(
+            game,
+            positionCounts
+        );
+    }
+
+    $("claim").hidden =
+        !(
+            canClaim &&
+            claimOptions &&
+            (
+                claimOptions.now ||
+                claimOptions.moves.length
+            )
+        );
+
+    $("claim").textContent =
+        t(
+            claiming
+                ? "cancel"
+                : "claim"
+        );
+
+    for (const key of Object.keys(stats)) {
+
+        $(key).textContent = stats[key];
+    }
+
+    $("result").hidden = !result;
+
+    if (result) {
+
+        $("result").className =
+            "result " +
+
+            (
+                result === "win"
+                    ? "victory"
+                    : result === "lose"
+                        ? "defeat"
+                        : ""
+            );
+
+        $("result-title").textContent =
+            t(result);
+
+        $("result-note").textContent =
+
+            t(
+                result === "win"
+                    ? "winNote"
+                    : result === "lose"
+                        ? "loseNote"
+                        : "drawNote"
+            );
+
+        $("show-medal").hidden =
+            result === "draw";
+    }
+
+    updateMedal();
+
+    renderReplayControls(result);
+}
+
+/* =========================================
+   LOJË E RE
+   ========================================= */
+
+function newGame() {
+    if (window.archiveReplayActive) {
+        restoreArchiveGame();
+        return;
+    }
+    previewMedal = null;
+
+    if (!game) {
+
+        hideMedal();
+
+        return;
+    }
+    const finishedResult = currentResult();
+
+    if (finishedResult && historyMoves.length > 0) {
+       saveGameToArchive(finishedResult);
+    }
+    cancelAI();
+
+    cancelReplay();
+
+    if ($("promotion").open) {
+
+        $("promotion").close();
+    }
+
+    game.reset();
+
+    historyMoves = [];
+
+    qualities = [];
+
+    positionCounts = new Map();
+
+    rememberPosition(
+        game,
+        positionCounts
+    );
+
+    claimed = false;
+
+    claiming = false;
+
+    claimOptions = null;
+
+    recordedResult = null;
+
+    reviewPly = null;
+
+    medalDismissed = false;
+
+    clearSelection();
+
+    hideMedal();
+
+    saveGame();
+
+    render();
+}
+
+/* =========================================
+   KTHIMI I LËVIZJEVE
+   ========================================= */
+
+function undoMove() {
+
+    if (
+        !game ||
+        !historyMoves.length ||
+        reviewPly !== null ||
+        replayState !== "idle"
+    ) {
+        return;
+    }
+
+    previewMedal = null;
+
+    cancelAI();
+
+    cancelReplay();
+
+    if (recordedResult) {
+
+        const key =
+            resultKeys[recordedResult];
+
+        stats[key] = Math.max(
+            0,
+            stats[key] - 1
+        );
+
+        recordedResult = null;
+    }
+
+    if (!claimed || game.turn() === "b") {
+
+        do {
+
+            game.undo();
+
+            historyMoves.pop();
+
+            qualities.pop();
+
+        } while (
+
+            game.turn() === "b" &&
+
+            historyMoves.length
+        );
+    }
+
+    claimed = false;
+
+    claiming = false;
+
+    claimOptions = null;
+
+    reviewPly = null;
+
+    medalDismissed = false;
+
+    const restored =
+        replay(game.history());
+
+    positionCounts =
+        restored.counts;
+
+    clearSelection();
+
+    hideMedal();
+
+    saveGame();
+
+    render();
+}
+
+/* =========================================
+   SUGJERIMI I LËVIZJEVE
+   ========================================= */
+
+function requestHint() {
+
+    if (
+        !game ||
+        level >= 3 ||
+        busy ||
+        currentResult() ||
+        game.turn() !== "w" ||
+        reviewPly !== null ||
+        replayState !== "idle"
+    ) {
+        return;
+    }
+
+    previewMedal = null;
+
+    clearSelection();
+
+    busy = "analyzing";
+
+    render();
+
+    runJob(
+        {
+            history: game.history(),
+            hint: true
+        },
+
+        message => {
+
+            if (!message.done) return;
+
+            busy = "";
+
+            if (
+                message.hint &&
+                reviewPly === null
+            ) {
+
+                suggested = message.hint;
+
+                selected = suggested.from;
+
+                legalMoves = game.moves({
+                    square: selected,
+                    verbose: true
+                }).filter(
+                    move =>
+                        move.to === suggested.to
+                );
+            }
+
+            render();
+        }
+    );
+}
+
+/* =========================================
+   BUTONAT E LOJËS
+   ========================================= */
+
+$("new-game").onclick = newGame;
+
+$("undo").onclick = undoMove;
+
+$("hint").onclick = requestHint;
+
+$("cancel-promotion").onclick = () => {
+
+    $("promotion").close();
+};
+
+$("claim").onclick = () => {
+
+    if (
+        $("claim").hidden ||
+        !claimOptions
+    ) {
+        return;
+    }
+
+    const wasClaiming = claiming;
+
+    clearSelection();
+
+    if (claimOptions.now) {
+
+        finishClaim();
+
+    } else {
+
+        claiming = !wasClaiming;
+
+        render();
+    }
+};
+
+$("language").onchange = event => {
+
+    language = event.target.value;
+
+    write("Language", language);
+
+    translate();
+};
+/* CUSTOM LANGUAGE MENU */
+
+const languageToggle = $("language-toggle");
+const languageMenu = $("language-menu");
+
+function updateLanguageMenu() {
+    const names = {
+        en: "English",
+        sq: "Shqip",
+        de: "Deutsch"
+    };
+
+    $("language-current").textContent =
+        names[language] || names.en;
+
+    languageToggle.setAttribute(
+        "aria-label",
+        $("language").getAttribute("aria-label")
+    );
+
+    languageMenu.querySelectorAll("button").forEach(button => {
+        const active = button.dataset.lang === language;
+
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-pressed", String(active));
+    });
+}
+
+function closeLanguageMenu() {
+    languageMenu.hidden = true;
+    languageToggle.setAttribute("aria-expanded", "false");
+}
+
+languageToggle.onclick = () => {
+    languageMenu.hidden = !languageMenu.hidden;
+
+    languageToggle.setAttribute(
+        "aria-expanded",
+        String(!languageMenu.hidden)
+    );
+};
+
+languageMenu.querySelectorAll("button").forEach(button => {
+    button.onclick = () => {
+        $("language").value = button.dataset.lang;
+
+        $("language").dispatchEvent(
+            new Event("change", { bubbles: true })
+        );
+
+        updateLanguageMenu();
+        closeLanguageMenu();
+        languageToggle.focus();
+    };
+});
+
+document.addEventListener("click", event => {
+    if (!$("language-wrapper").contains(event.target)) {
+        closeLanguageMenu();
+    }
+});
+
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !languageMenu.hidden) {
+        closeLanguageMenu();
+        languageToggle.focus();
+    }
+});
+
+updateLanguageMenu();
+/* GAME ARCHIVE - OPEN AND CLOSE */
+let archiveOffset = 0;
+let archiveSelected = -1;
+function startArchiveReplay() {
+    if (window.archiveReplayActive || !game) return;
+
+    try {
+        const games = JSON.parse(
+            localStorage.getItem("ChessMasterPRO_Archive") || "[]"
+        );
+
+        const selected = games[archiveSelected];
+
+        if (!selected || !selected.history?.length) return;
+
+        const restored = replay(selected.history);
+
+        const moves = restored.position.history({
+            verbose: true
+        });
+
+        if (moves.length !== selected.history.length) return;
+        cancelAI();
+        window.archiveGameBackup = {
+            game,
+            positionCounts,
+            historyMoves,
+            level,
+            claimed,
+            recordedResult,
+            medalDismissed
+        };
+
+        window.archiveReplayActive = true;
+        document.body.classList.add("archive-replay-mode");
+        $("archive-stop").hidden = false;
+
+        game = restored.position;
+        positionCounts = restored.counts;
+        historyMoves = moves;
+
+        qualities = moves.map(() => null); 
+
+        level = selected.level;
+        claimed = selected.claimed === true;
+        recordedResult = selected.result;
+
+        if (!currentResult()) {
+            restoreArchiveGame();
+            return;
+        }
+
+        $("game-archive").hidden = true;
+
+        createLevels();
+        startReplay();
+
+    } catch (error) {
+        console.error("Archive replay error:", error);
+
+        if (window.archiveReplayActive) {
+            restoreArchiveGame();
+        }
+    }
+}
+$("archive-replay").onclick = startArchiveReplay;
+$("archive-stop").onclick = stopReplay;
+function renderArchive(reset = false) {
+    let games = [];
+
+    try {
+        games = JSON.parse(
+            localStorage.getItem("ChessMasterPRO_Archive") || "[]"
+        );
+    } catch (error) {
+        console.error("Archive error:", error);
+    }
+
+    const colors = {
+        win: "#8bd36b",
+        lose: "#ef7777",
+        draw: "#eac27e"
+    };
+
+    const labels = {
+        en: ["Victory", "Defeat", "Draw", "No saved games", "Game"],
+        sq: ["Fitore", "Humbje", "Barazim", "Nuk ka lojëra", "Loja"],
+        de: ["Sieg", "Niederlage", "Remis", "Keine Spiele", "Spiel"]
+    };
+
+    const texts = labels[language] || labels.en;
+    const numbers = $("archive-numbers");
+
+    numbers.innerHTML = "";
+
+    if (!games.length) {
+        $("archive-info").textContent = texts[3];
+        $("archive-info").style.color = "";
+        $("archive-replay").disabled = true;
+        $("archive-prev").disabled = true;
+        $("archive-next").disabled = true;
+        return;
+    }
+
+    if (reset || archiveSelected < 0) {
+        archiveSelected = games.length - 1;
+        archiveOffset = Math.max(0, games.length - 5);
+    }
+
+    games.slice(archiveOffset, archiveOffset + 5)
+        .forEach((saved, index) => {
+            const i = archiveOffset + index;
+            const button = document.createElement("button");
+            const color = colors[saved.result] || "#acb7c7";
+
+            button.type = "button";
+            button.textContent = saved.id;
+            button.style.color = color;
+
+            if (i === archiveSelected) {
+                button.style.background = color;
+                button.style.color = "#151f2d";
+            }
+
+         button.onclick = (event) => {
+         event.stopPropagation();
+         archiveSelected = i;
+         renderArchive();
+};  
+
+            numbers.appendChild(button);
+        });
+
+    const saved = games[archiveSelected];
+    $("archive-replay").disabled =
+     !saved || !saved.history?.length ||
+     window.archiveReplayActive === true;
+    const resultIndex = {
+        win: 0,
+        lose: 1,
+        draw: 2
+    };
+
+    $("archive-info").textContent =
+    texts[resultIndex[saved.result]] +
+    " · " + texts[4] + " " + saved.id;
+
+const archiveLevel = document.createElement("div");
+archiveLevel.textContent = t("levels")[saved.level] || "";
+archiveLevel.style.color = "#acb7c7";
+archiveLevel.style.marginTop = "4px";
+
+$("archive-info").appendChild(archiveLevel);
+
+    $("archive-info").style.color =
+        colors[saved.result];
+
+    $("archive-prev").disabled = archiveOffset === 0;
+    $("archive-next").disabled =
+        archiveOffset + 5 >= games.length;
+}
+
+$("archive-prev").onclick = () => {
+    archiveOffset = Math.max(0, archiveOffset - 1);
+    renderArchive();
+};
+
+$("archive-next").onclick = () => {
+    archiveOffset++;
+    renderArchive();
+};
+$("game-archive-btn").onclick = () => {
+    const panel = $("game-archive");
+    panel.hidden = !panel.hidden;
+
+    if (!panel.hidden) {
+        renderArchive(true);
+    }
+};
+
+$("archive-close").onclick = () => {
+    $("game-archive").hidden = true;
+};
+
+document.addEventListener("click", event => {
+    const panel = $("game-archive");
+    const button = $("game-archive-btn");
+
+    if (!panel.contains(event.target) &&
+        !button.contains(event.target)) {
+        panel.hidden = true;
+    }
+});
+/* =========================================
+   RESPONSIVE HISTORY
+   ========================================= */
+
+if (typeof ResizeObserver === "function") {
+
+    const observer = new ResizeObserver(() => {
+
+        const height = window.archiveReplayActive
+            ? $("board-frame").offsetHeight
+            : $("sidebar").offsetHeight;
+
+        $("history-card").style.setProperty(
+            "--history-height",
+            height + "px"
+        );
+    });
+
+    observer.observe($("sidebar"));
+    observer.observe($("board-frame"));
+}
+
+/* =========================================
+   TESTIMI I MEDALJEVE
+   ========================================= */
+
+function checkTestHash() {
+
+    if (location.hash === "#test-win") {
+
+        window.testMedal("win");
+
+    } else if (
+        location.hash === "#test-lose"
+    ) {
+
+        window.testMedal("lose");
+
+    } else {
+
+        previewMedal = null;
+
+        updateMedal();
+    }
+}
+
+window.addEventListener(
+    "hashchange",
+    checkTestHash
+);
+
+/* =========================================
+   INITIALIZATION
+   ========================================= */
+
+function initialize() {
+
+    if (typeof Chess !== "function") {
+
+        translate();
+
+        checkTestHash();
+
+        return;
+    }
+
+    game = new Chess();
+
+    restoreGame();
+
+    translate();
+
+    if (
+        !currentResult() &&
+        game.turn() === "b"
+    ) {
+
+        startAI();
+    }
+
+    checkTestHash();
+}
+
+createBoard();
+
+/* BIBLIOTEKA E SHAHUT */
+
+if (typeof Chess === "function") {
+
+    initialize();
+
+} else {
+
+    const backup =
+        document.createElement("script");
+
+    backup.src =
+        "https://cdn.jsdelivr.net/npm/chess.js@0.10.3/chess.js";
+
+    backup.onload = () => {
+
+        libraryURL = backup.src;
+
+        initialize();
+    };
+    
+    backup.onerror = () => {
+
+        initialize();
+    };
+
+    document.head.append(backup);
+}
+
+</script>
+
+<!-- KONFIRMIMI I NDRYSHIMIT TE SFIDES -->
+
+<dialog id="challenge-confirm">
+
+    <h2 id="challenge-title">
+        Ndrysho sfidën?
+    </h2>
+
+    <p id="challenge-message">
+        Loja aktuale do të ndërpritet dhe do të fillojë një lojë e re.
+    </p>
+
+    <div class="challenge-transition">
+        <span id="challenge-current"></span>
+        <span class="challenge-arrow">→</span>
+        <span id="challenge-next"></span>
+    </div>
+
+    <div class="challenge-buttons">
+
+        <button id="challenge-cancel" type="button">
+            Anulo
+        </button>
+
+        <button id="challenge-accept" type="button">
+            Vazhdo
+        </button>
+
+    </div>
+
+</dialog>
+
+</body></html>
