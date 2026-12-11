@@ -8,7 +8,11 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23eac27e'/%3E%3Ctext x='32' y='48' text-anchor='middle' font-size='48' fill='%23151b24'%3E♞%3C/text%3E%3C/svg%3E">
 
 <style>
-
+@font-face {
+    font-family: "DejaVu Sans";
+    src: url("./DejaVuSans.ttf") format("truetype");
+    font-display: swap;
+}
 /* =========================================
    CHESS MASTERPRO
    ========================================= */
@@ -298,25 +302,12 @@ select, .btn {
 .piece {
     position: relative;
     z-index: 1;
-    font-family:
-        "Segoe UI Symbol",
-        "DejaVu Sans",
-        serif;
-    font-size: clamp(24px, 6vw, 75px);
-    font-size: 9.1cqw;
-    line-height: 1;
+    width: 82%;
+    height: 82%;
+    object-fit: contain;
     pointer-events: none;
-    filter: drop-shadow(0 2px 1px #0004);
-}
-
-.piece.white {
-    color: #fffaf0;
-    -webkit-text-stroke: .7px #49413b;
-}
-
-.piece.black {
-    color: #222a35;
-    -webkit-text-stroke: .5px #fff4df;
+    user-select: none;
+    -webkit-user-drag: none;
 }
 
 .coordinate {
@@ -396,18 +387,15 @@ select, .btn {
     image-rendering: auto;
     user-select: none;
     pointer-events: none;
-
-    clip-path: ellipse(
-        44.4% 44.9% at 48.9% 50.25%
-    );
+    clip-path: ellipse(46.5% 46.6% at 50.5% 50%);
 }
-
+.medal-image[src$="victory.png"] {
+    clip-path: ellipse(46.5% 46.6% at 49.5% 50%);
+}
 /* KONTURI I MEDALJES SË ARGJENDTË */
 
 .medal-image[data-result="lose"] {
-    clip-path: ellipse(
-        44.1% 44.8% at 48.8% 50.3%
-    );
+   clip-path: ellipse(44.1% 44.8% at 48.8% 50.3%);
 }
 
 /* BUTONI X */
@@ -860,13 +848,18 @@ dialog h2 {
 
 .promotion-options {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 8px;
 }
 
 .promotion-options button {
-    font-family: "Segoe UI Symbol", serif;
-    font-size: 34px;
+    min-width: 0;
+    width: 100%;
+    height: 64px;
+    padding: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
 #cancel-promotion {
@@ -1257,7 +1250,7 @@ header {
     #side-replay-controls {
         position: static;
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(4, minmax(0, 1fr));
         align-items: start;
         width: 100%;
         gap: 8px;
@@ -1305,18 +1298,17 @@ header #themes {
     flex-shrink: 0;
 }
 
-header #themes summary {
+header #theme-button {
     display: flex;
     align-items: center;
     justify-content: center;
+    min-height: 40px;
     padding: 0;
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    list-style: none;
+    background: transparent;
+    border: none;
+    box-shadow: none;
     cursor: pointer;
 }
-
 header #themes summary::-webkit-details-marker {
     display: none;
 }
@@ -1350,8 +1342,8 @@ header #palette {
     z-index: 9999;
 }
 
-header #themes:not([open]) #palette {
-    display: none;
+header #palette[hidden] {
+    display: none !important;
 }
 
 header #palette .btn {
@@ -1487,7 +1479,6 @@ header {
 }
 /* DIZAJNI I RI I FITORES DHE HUMBJES */
 
-#medal-image,
 #medal-error {
     display: none !important;
 }
@@ -1977,20 +1968,18 @@ body.archive-replay-mode #side-replay-controls #replay-stop {
     }
 }
 @media (max-width: 760px) {
-    .piece {
-        font-size: 10cqw;
-        font-weight: normal;
-        filter: none;
-        text-shadow: none;
-        -webkit-text-stroke: 0;
+    #sidebar {
+        grid-template-columns: 1fr;
     }
 
-    .piece.white {
-        color: #ffffff;
+    #sidebar > .card {
+        grid-column: 1 / -1;
+        width: 100%;
     }
-
-    .piece.black {
-        color: #161616;
+}
+@media (max-width: 760px) {
+    body.archive-replay-mode #side-replay-controls {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 }
 </style>
@@ -2002,7 +1991,11 @@ body.archive-replay-mode #side-replay-controls #replay-stop {
 <header>
 
   <div class="brand">
-    <span class="logo">♞</span>
+   <span class="logo">
+    <img src="images/chesspro-logo.png"
+         style="width:65%; height:65%; object-fit:contain;"
+         alt="">
+</span>
 
     <span style="text-transform: none;">
       <span class="gold">Chess</span><span style="color: #ffffff;">Pro</span>  
@@ -2019,13 +2012,15 @@ body.archive-replay-mode #side-replay-controls #replay-stop {
         <path d="M12 7v5l3 2"/>
     </svg>
 </button>
-<details id="themes">
-    <summary aria-label="Board colors">
+<div id="themes">
+    <button id="theme-button" type="button"
+            aria-label="Board colors"
+            aria-expanded="false">
         <span class="swatch current-swatch"></span>
-    </summary>
+    </button>
 
-    <div id="palette" class="card palette"></div>
-</details>
+    <div id="palette" class="card palette" hidden></div>
+</div>
 <div id="language-wrapper">
 
     <select id="language" aria-label="Gjuha" hidden>
@@ -2069,7 +2064,7 @@ body.archive-replay-mode #side-replay-controls #replay-stop {
         <div id="archive-info"></div>
 
         <button id="archive-replay" type="button" disabled>
-            ▶ Review
+            &#9654;&#65038; Review
         </button>
     </div>
 
@@ -2201,7 +2196,7 @@ body.archive-replay-mode #side-replay-controls #replay-stop {
 </div>
                     <button id="medal-close" class="medal-close" type="button" aria-label="Close medal">×</button>
 <button id="medal-replay" class="btn primary medal-replay" type="button">
-    ▶ Rishiko lojën
+    &#9654;&#65038; Rishiko lojën
 </button>
                 </div>
 
@@ -2665,24 +2660,25 @@ const themes = {
 };
 
 const pieces = {
-    w: {
-        k: "♔",
-        q: "♕",
-        r: "♖",
-        b: "♗",
-        n: "♘",
-        p: "♙"
-    },
-
-    b: {
-        k: "♚",
-        q: "♛",
-        r: "♜",
-        b: "♝",
-        n: "♞",
-        p: "♟"
-    }
+  w: {
+    k: "images/wk.png",
+    q: "images/wq.png",
+    r: "images/wr.png",
+    b: "images/wb.png",
+    n: "images/wn.png",
+    p: "images/wp.png"
+  },
+  b: {
+    k: "images/bk.png",
+    q: "images/bq.png",
+    r: "images/br.png",
+    b: "images/bb.png",
+    n: "images/bn.png",
+    p: "images/bp.png"
+  }
 };
+
+    
 
 /* =========================================
    LOCAL STORAGE
@@ -3109,27 +3105,41 @@ function hideMedal() {
 
     design.classList.toggle("lose", result === "lose");
 
-    const finishTexts = {
-        sq: {
-            win: ["FITORE", "Urime!"],
-            lose: ["HUMBJE", "Provo përsëri!"]
-        },
-        en: {
-            win: ["VICTORY", "Congratulations!"],
-            lose: ["DEFEAT", "Try again!"]
-        },
-        de: {
-            win: ["SIEG", "Glückwunsch!"],
-            lose: ["NIEDERLAGE", "Versuche es erneut!"]
-        }
-    };
+    const medalImages = {
+    sq: {
+        win: "images/fitore.png",
+        lose: "images/humbje.png"
+    },
+    en: {
+        win: "images/victory.png",
+        lose: "images/defeat.png"
+    },
+    de: {
+        win: "images/sieg.png",
+        lose: "images/niederlage.png"
+    }
+};
 
-    const language =
-        finishTexts[$("language").value] || finishTexts.en;
+const selectedLanguage = $("language").value;
+const medals = medalImages[selectedLanguage] || medalImages.en;
 
-    $("finish-title").textContent = language[result][0];
+const medalImage = $("medal-image");
 
-    $("finish-message").textContent = language[result][1];
+medalImage.style.visibility = "hidden";
+
+medalImage.onload = () => {
+    medalImage.style.visibility = "visible";
+};
+
+medalImage.dataset.result = result;
+medalImage.src = medals[result];
+
+$("game-finish-design").style.display = "none";
+medalImage.style.display = "block";
+
+if (medalImage.complete && medalImage.naturalWidth > 0) {
+    medalImage.style.visibility = "visible";
+}
 
     visibleMedal = result;
 
@@ -3283,12 +3293,11 @@ function animatePiece(from, to, move = null) {
 
     toCell.classList.add("moving");
 
-    const finalSymbol = piece.textContent;
+    const finalSymbol = piece.src;
 
     if (move?.promotion) {
 
-        piece.textContent =
-            pieces[move.color].p;
+       piece.src = pieces[move.color].p;   
     }
 
     const animation = piece.animate(
@@ -3315,7 +3324,7 @@ function animatePiece(from, to, move = null) {
 
         if (piece.isConnected) {
 
-            piece.textContent = finalSymbol;
+            piece.src = finalSymbol;
 
             toCell.classList.remove("moving");
         }
@@ -4517,8 +4526,13 @@ function showPromotion(candidates) {
 
         button.className = "btn";
 
-        button.textContent =
-            pieces.w[type];
+        const img = document.createElement("img");
+        img.src = pieces.w[type];
+        img.style.width = "100%";
+        img.style.height = "48px";
+        img.style.objectFit = "contain";
+        img.draggable = false;
+        button.appendChild(img);
 
         button.setAttribute(
             "aria-label",
@@ -4655,12 +4669,11 @@ function renderBoard(animatedMove = null) {
                     ? "white"
                     : "black";
 
-            cell.append(
-                makeSpan(
-                    "piece " + color,
-                    pieces[piece.color][piece.type]
-                )
-            );
+        const img = document.createElement("img");
+        img.className = "piece " + color;
+        img.src = pieces[piece.color][piece.type];
+        img.draggable = false;
+        cell.append(img);   
         }
 
         if (square[0] === "a") {
@@ -5027,7 +5040,8 @@ function createThemes() {
 
                 applyTheme();
 
-                $("themes").open = false;
+                $("palette").hidden = true;
+                $("theme-button").setAttribute("aria-expanded", "false");
             };
 
             $("palette").append(button);
@@ -5100,15 +5114,16 @@ const archiveTexts = {
 const archiveText = archiveTexts[language] || archiveTexts.en;
 
 $("archive-title").textContent = archiveText.title;
-$("archive-replay").textContent = "▶ " + archiveText.replay;
+$("archive-replay").textContent = "\u25B6\uFE0E " + archiveText.replay;
 const archiveStopTexts = {
     en: "Stop review",
     sq: "Ndalo rishikimin",
     de: "Wiedergabe stoppen"
 };
 
-$("archive-stop").textContent =
-    "■ " + (archiveStopTexts[language] || archiveStopTexts.en);
+$("archive-stop").innerHTML =
+  '<span style="display:inline-block; width:12px; height:12px; background:currentColor; vertical-align:middle; position:relative; top:-2px;"></span> ' +
+    (archiveStopTexts[language] || archiveStopTexts.en);
 $("game-archive-btn").title = archiveText.title;
 $("game-archive-btn").setAttribute("aria-label", archiveText.title);
 $("archive-close").setAttribute("aria-label", archiveText.close);
@@ -5688,9 +5703,23 @@ languageMenu.querySelectorAll("button").forEach(button => {
     };
 });
 
+$("theme-button").onclick = () => {
+    $("palette").hidden = !$("palette").hidden;
+
+    $("theme-button").setAttribute(
+        "aria-expanded",
+        String(!$("palette").hidden)
+    );
+};
+
 document.addEventListener("click", event => {
     if (!$("language-wrapper").contains(event.target)) {
         closeLanguageMenu();
+    }
+
+    if (!$("themes").contains(event.target)) {
+        $("palette").hidden = true;
+        $("theme-button").setAttribute("aria-expanded", "false");
     }
 });
 
